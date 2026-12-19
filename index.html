@@ -14,22 +14,22 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     -webkit-user-select: none; user-select: none; overscroll-behavior: none; overflow-x: hidden; }
   main { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto auto auto;
     gap: 14px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .round { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card);
+  .round { width: 64px; height: 64px; border-radius: 0; border: 0; background: var(--card);
     color: var(--txt); font-size: 28px; display: grid; place-items: center; }
   .controls { display: flex; justify-content: center; gap: 28px; }
-  .ctl { width: 96px; height: 96px; border-radius: 50%; border: 0; display: grid; place-items: center; }
+  .ctl { width: 96px; height: 96px; border-radius: 0; border: 0; display: grid; place-items: center; }
   .ctl svg { width: 40px; height: 40px; }
   .ctl.play { background: var(--ok); color: #06210f; }
   .ctl.pause { background: #ffb020; color: #2a1d00; }
   .ctl.stop { background: var(--bad); color: #fff; }
   .ctl.busy { opacity: .5; }
   .ctl[hidden] { display: none; }
-  .erg { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px;
+  .erg { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 0;
     padding: 10px 22px; font-size: 15px; font-weight: 700; letter-spacing: .12em; margin-bottom: 10px; }
   .erg.off { border-color: #555b66; color: #8b909c; }
   .target.dim { opacity: .3; }
@@ -49,14 +49,14 @@
   .actual { font-size: 72px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
   .unit { font-size: .35em; color: var(--mute); font-weight: 600; margin-left: 4px; }
   .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { background: var(--card); border-radius: 20px; padding: 14px 16px; border: 0; color: var(--txt); text-align: left; }
+  .tile { background: var(--card); border-radius: 0; padding: 14px 16px; border: 0; color: var(--txt); text-align: left; }
   .tile .v { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .tile .l { color: var(--mute); font-size: 14px; }
   .hr .v { color: var(--bad); }
   .msg { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
-    background: #262a33; border-radius: 16px; padding: 14px 16px; font-size: 15px; display: none; z-index: 5; }
+    background: #262a33; border-radius: 0; padding: 14px 16px; font-size: 15px; display: none; z-index: 5; }
   .msg.show { display: block; }
-  .msg button { margin-top: 10px; margin-right: 8px; border: 0; border-radius: 12px; padding: 10px 14px;
+  .msg button { margin-top: 10px; margin-right: 8px; border: 0; border-radius: 0; padding: 10px 14px;
     background: var(--accent); color: #2a1206; font-weight: 600; font-size: 15px; }
   .msg button.sec { background: #3a3f4b; color: var(--txt); }
   .bt { color: #8b909c; position: relative; }
@@ -64,6 +64,7 @@
   .bt.busy { animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .4; } }
   .btline { text-align: right; color: var(--mute); font-size: 13px; margin-top: -6px; }
+  button { font-family: inherit; }
   .gear { background: none; border: 0; color: var(--mute); font-size: 22px; }
 </style>
 </head>
@@ -96,8 +97,8 @@
 
   <div class="controls">
     <button class="ctl play" id="play" aria-label="Avvia"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
-    <button class="ctl pause" id="pause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
-    <button class="ctl stop" id="stop" aria-label="Stop" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+    <button class="ctl pause" id="pause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg></button>
+    <button class="ctl stop" id="stop" aria-label="Stop" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14"/></svg></button>
   </div>
 
   <div class="bottom">
