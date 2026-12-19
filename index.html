@@ -84,7 +84,7 @@
   </div>
 
   <div class="bottom">
-    <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l">♥ battiti · tocca per collegare</div></button>
+    <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l" id="hrLabel">♥ tocca per collegare la fascia</div></button>
     <div class="tile"><div class="v" id="cad">–</div><div class="l">cadenza rpm</div></div>
   </div>
 
@@ -288,6 +288,7 @@ if (typeof document !== 'undefined') (function () {
     document.getElementById('btName').textContent =
       st.trainer ? st.trainerName : (st.btBusy ? 'cerco…' : 'rullo non collegato');
     document.getElementById('btHr').style.display = st.hrLive != null ? 'inline' : 'none';
+    document.getElementById('hrLabel').textContent = st.hrLive != null ? '♥ battiti' : '♥ tocca per collegare la fascia';
   }
 
   function onData(r) {
