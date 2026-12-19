@@ -16,13 +16,19 @@
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
-  main { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto auto;
+  main { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto auto auto;
     gap: 14px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .round { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card);
     color: var(--txt); font-size: 28px; display: grid; place-items: center; }
-  #power.on { background: var(--ok); color: #06210f; }
-  #power.busy { opacity: .6; }
+  .controls { display: flex; justify-content: center; gap: 28px; }
+  .ctl { width: 96px; height: 96px; border-radius: 50%; border: 0; display: grid; place-items: center; }
+  .ctl svg { width: 40px; height: 40px; }
+  .ctl.play { background: var(--ok); color: #06210f; }
+  .ctl.pause { background: #ffb020; color: #2a1d00; }
+  .ctl.stop { background: var(--bad); color: #fff; }
+  .ctl.busy { opacity: .5; }
+  .ctl[hidden] { display: none; }
   .erg { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px;
     padding: 10px 22px; font-size: 15px; font-weight: 700; letter-spacing: .12em; margin-bottom: 10px; }
   .erg.off { border-color: #555b66; color: #8b909c; }
@@ -37,7 +43,7 @@
   .step:active { background: #2a2f3a; }
   .step:disabled { opacity: .25; }
   .big { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; line-height: 1; }
-  .actual { font-size: 104px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
+  .actual { font-size: 72px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
   .unit { font-size: .35em; color: var(--mute); font-weight: 600; margin-left: 4px; }
   .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .tile { background: var(--card); border-radius: 20px; padding: 14px 16px; border: 0; color: var(--txt); text-align: left; }
@@ -61,7 +67,7 @@
 <body>
 <main>
   <div class="top">
-    <button id="power" class="round" aria-label="Accendi">⏻</button>
+    <div style="width:64px"></div>
     <div style="text-align:center"><div class="clock" id="clock">0:00</div><div class="label" style="font-size:12px">tempo da play</div></div>
     <button id="bt" class="round bt" aria-label="Bluetooth">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
@@ -71,7 +77,7 @@
   <div class="btline"><span id="btName">rullo non collegato</span><span id="btHr" style="display:none"> · ♥ fascia</span></div>
 
   <div class="center">
-    <div class="status" id="status">Premi ⏻ per iniziare</div>
+    <div class="status" id="status">Premi ▶ per iniziare</div>
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
     <div class="label">Watt impostati</div>
     <div class="target" id="targetBox">
@@ -81,6 +87,12 @@
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl play" id="play" aria-label="Avvia"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button class="ctl pause" id="pause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    <button class="ctl stop" id="stop" aria-label="Stop" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
   </div>
 
   <div class="bottom">
@@ -159,7 +171,7 @@ function buildTcx(samples, start) {
   let dist = 0;
   const pts = samples.map(s => {
     dist += (s.speed || 0) / 3.6;
-    const t = new Date(start + s.t * 1000).toISOString();
+    const t = new Date(s.ts || (start + s.t * 1000)).toISOString();
     return '<Trackpoint><Time>' + t + '</Time><DistanceMeters>' + dist.toFixed(1) + '</DistanceMeters>' +
       (s.hr ? '<HeartRateBpm><Value>' + s.hr + '</Value></HeartRateBpm>' : '') +
       (s.cadence != null ? '<Cadence>' + Math.round(s.cadence) + '</Cadence>' : '') +
@@ -179,17 +191,20 @@ if (typeof module !== 'undefined') module.exports = { ftmsTargetPower, ftmsFlat,
 // ---------- App ----------
 if (typeof document !== 'undefined') (function () {
   const $ = id => document.getElementById(id);
-  const ui = { power: $('power'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
+  const ui = { play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
-    on: false, erg: localStorage.getItem('erg') !== '0', target: +(localStorage.getItem('target') || 90),
+    on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: +(localStorage.getItem('target') || 90),
     trainer: null, mode: null, cp: null, tx: null, live: {}, hrLive: null,
     start: 0, samples: [], timer: null, wake: null, cpQueue: Promise.resolve()
   };
 
   function render() {
     ui.target.textContent = st.target;
-    ui.power.classList.toggle('on', st.on);
+    ui.play.hidden = st.on && !st.paused;
+    ui.pause.hidden = !st.on || st.paused;
+    ui.stop.hidden = !st.on || !st.paused;
+    ui.play.setAttribute('aria-label', st.on ? 'Riprendi' : 'Avvia');
     ui.erg.textContent = st.erg ? 'WATT FISSI ACCESO' : 'WATT FISSI SPENTO';
     ui.erg.classList.toggle('off', !st.erg);
     ui.targetBox.classList.toggle('dim', !st.erg);
@@ -320,12 +335,14 @@ if (typeof document !== 'undefined') (function () {
     }, 1500);
   }
 
+  function elapsed() { return st.acc + (st.paused ? 0 : Date.now() - st.runStart); }
   function tick() {
-    const t = Math.floor((Date.now() - st.start) / 1000);
+    if (st.paused) return;
+    const t = Math.floor(elapsed() / 1000);
     ui.clock.textContent = fmtTime(t);
     const fresh = Date.now() - (st.live.at || 0) < 4000;
     if (!fresh) ui.actual.textContent = '–';
-    const s = { t, power: fresh ? st.live.power : 0, cadence: fresh ? st.live.cadence : 0,
+    const s = { t, ts: Date.now(), power: fresh ? st.live.power : 0, cadence: fresh ? st.live.cadence : 0,
       speed: fresh ? st.live.speed : 0, hr: st.hrLive || (fresh ? st.live.hr : null), target: st.target };
     if (!st.samples.length || st.samples[st.samples.length - 1].t < t) st.samples.push(s);
     if (t % 15 === 0) saveDraft();
@@ -334,34 +351,44 @@ if (typeof document !== 'undefined') (function () {
     try { localStorage.setItem('draft', JSON.stringify({ start: st.start, samples: st.samples })); } catch (e) {}
   }
 
-  async function turnOn() {
-    ui.power.classList.add('busy'); status('Collegamento al rullo…');
+  async function play() {
+    if (st.on && st.paused) return resume();
+    ui.play.classList.add('busy'); status('Collegamento al rullo…');
     try { if (!st.trainer) await connectTrainer(); }
     catch (e) {
-      ui.power.classList.remove('busy');
+      ui.play.classList.remove('busy');
+      status('Premi ▶ per iniziare');
       if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
-      status('Premi ⏻ per iniziare');
       return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
     }
-    ui.power.classList.remove('busy');
-    st.on = true; st.start = Date.now(); st.samples = [];
-    st.timer = setInterval(tick, 1000);
+    ui.play.classList.remove('busy');
+    st.on = true; st.paused = false; st.start = st.runStart = Date.now(); st.acc = 0; st.samples = [];
+    clearInterval(st.timer); st.timer = setInterval(tick, 1000);
     try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
-    status(''); render();
+    status(''); render(); sendTarget();
   }
-
-  async function turnOff() {
+  async function pause() {
+    st.acc = elapsed(); st.paused = true; saveDraft();
+    try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x02])); } catch (e) {}
+    status('In pausa'); render();
+  }
+  async function resume() {
+    st.runStart = Date.now(); st.paused = false;
+    try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x07])); } catch (e) {}
+    status(''); render(); sendTarget();
+  }
+  function stop() {
     message('Hai finito?', [
       { label: 'Sì, salva', fn: finish },
-      { label: 'Continua', sec: true }
+      { label: 'Non ancora', sec: true }
     ]);
   }
   async function finish() {
-    st.on = false; clearInterval(st.timer); clearInterval(st.keepAlive);
+    st.on = false; st.paused = false; clearInterval(st.timer);
     try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x01])); } catch (e) {}
     sendTarget(); // il rullo resta collegato per la prossima volta
     try { st.wake && st.wake.release(); } catch (e) {}
-    render();
+    render(); status('Premi ▶ per iniziare');
     if (st.samples.length < 60) { localStorage.removeItem('draft'); status('Uscita troppo corta, non salvata'); return; }
     await deliver(st.start, st.samples);
   }
@@ -406,7 +433,9 @@ if (typeof document !== 'undefined') (function () {
     ]);
   }
 
-  ui.power.addEventListener('click', () => st.on ? turnOff() : turnOn());
+  ui.play.addEventListener('click', play);
+  ui.pause.addEventListener('click', pause);
+  ui.stop.addEventListener('click', stop);
   ui.erg.addEventListener('click', () => {
     st.erg = !st.erg; localStorage.setItem('erg', st.erg ? '1' : '0');
     if (navigator.vibrate) navigator.vibrate(15);
