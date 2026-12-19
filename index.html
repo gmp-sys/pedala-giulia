@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#1b1b1d">
 <title>Pedala</title>
 <style>
   :root {
-    --bg: #0f1115; --card: #1a1d24; --txt: #f2f3f5; --mute: #8b909c;
+    --bg: #1b1b1d; --card: #2a2a2e; --txt: #f2f3f5; --mute: #8b909c;
     --accent: #ff7a45; --ok: #3ccf8e; --bad: #ff5468;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
-    -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+    -webkit-user-select: none; user-select: none; overscroll-behavior: none; overflow-x: hidden; }
   main { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto auto auto;
     gap: 14px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -37,10 +37,13 @@
   .status { text-align: center; color: var(--mute); font-size: 14px; min-height: 18px; }
   .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
   .label { color: var(--mute); font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
-  .target { display: flex; align-items: center; gap: 18px; }
-  .step { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--card);
-    color: var(--txt); font-size: 44px; font-weight: 500; }
-  .step:active { background: #2a2f3a; }
+  .target { display: flex; align-items: center; gap: 6px; }
+  .step { width: 92px; height: 92px; flex: none; border: 0; background: none; padding: 0; color: var(--txt); }
+  .step svg { width: 100%; height: 100%; display: block; }
+  .step .face { fill: var(--card); transition: fill .1s; }
+  .step:active .face { fill: #3a3a40; }
+  .step .sign { stroke: var(--txt); stroke-width: 5; stroke-linecap: round; }
+  .step .whisk { stroke: #55555c; stroke-width: 2; stroke-linecap: round; }
   .step:disabled { opacity: .25; }
   .big { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; line-height: 1; }
   .actual { font-size: 72px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
@@ -81,9 +84,11 @@
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
     <div class="label">Watt impostati</div>
     <div class="target" id="targetBox">
-      <button class="step" id="minus" aria-label="Meno">−</button>
+      <button class="step" id="minus" aria-label="Meno"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
+<path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64"/></svg></button>
       <div class="big" id="target">90</div>
-      <button class="step" id="plus" aria-label="Più">+</button>
+      <button class="step" id="plus" aria-label="Più"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
+<path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64 M50 48 V76"/></svg></button>
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
