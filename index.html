@@ -86,7 +86,7 @@
     <div class="target" id="targetBox">
       <button class="step" id="minus" aria-label="Meno"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
 <path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64"/></svg></button>
-      <div class="big" id="target">90</div>
+      <div class="big" id="target">50</div>
       <button class="step" id="plus" aria-label="Più"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
 <path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64 M50 48 V76"/></svg></button>
     </div>
@@ -118,7 +118,7 @@ const FEC = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e';
 const FEC_RX = '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e';
 const FEC_TX = '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e';
 const HRS = 0x180d, HRM = 0x2a37;
-const STEP = 5, MIN_W = 30, MAX_W = 400;
+const STEP = 5, MIN_W = 30, MAX_W = 400, START_W = 50;
 
 // ---------- Parser (funzioni pure) ----------
 function parseFtmsBike(dv) {
@@ -199,7 +199,7 @@ if (typeof document !== 'undefined') (function () {
   const ui = { play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
-    on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: +(localStorage.getItem('target') || 90),
+    on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: START_W,
     trainer: null, mode: null, cp: null, tx: null, live: {}, hrLive: null,
     start: 0, samples: [], timer: null, wake: null, cpQueue: Promise.resolve()
   };
@@ -246,7 +246,6 @@ if (typeof document !== 'undefined') (function () {
   function change(d) {
     if (!st.erg) return;
     st.target = Math.min(MAX_W, Math.max(MIN_W, st.target + d));
-    localStorage.setItem('target', st.target);
     if (navigator.vibrate) navigator.vibrate(10);
     render(); sendTarget();
   }
@@ -367,6 +366,7 @@ if (typeof document !== 'undefined') (function () {
       return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
     }
     ui.play.classList.remove('busy');
+    st.target = START_W; // ogni uscita parte da 50 W
     st.on = true; st.paused = false; st.start = st.runStart = Date.now(); st.acc = 0; st.samples = [];
     clearInterval(st.timer); st.timer = setInterval(tick, 1000);
     try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
