@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1115">
+<title>Pedala</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #1a1d24; --txt: #f2f3f5; --mute: #8b909c;
+    --accent: #ff7a45; --ok: #3ccf8e; --bad: #ff5468;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  main { height: 100%; display: grid; grid-template-rows: auto 1fr auto auto;
+    gap: 14px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .round { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card);
+    color: var(--txt); font-size: 28px; display: grid; place-items: center; }
+  #power.on { background: var(--ok); color: #06210f; }
+  #power.busy { opacity: .6; }
+  .erg { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 999px;
+    padding: 10px 22px; font-size: 15px; font-weight: 700; letter-spacing: .12em; margin-bottom: 10px; }
+  .erg.off { border-color: #555b66; color: #8b909c; }
+  .target.dim { opacity: .3; }
+  .clock { font-size: 44px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .status { text-align: center; color: var(--mute); font-size: 14px; min-height: 18px; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .label { color: var(--mute); font-size: 15px; letter-spacing: .04em; text-transform: uppercase; }
+  .target { display: flex; align-items: center; gap: 18px; }
+  .step { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--card);
+    color: var(--txt); font-size: 44px; font-weight: 500; }
+  .step:active { background: #2a2f3a; }
+  .step:disabled { opacity: .25; }
+  .big { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; line-height: 1; }
+  .actual { font-size: 104px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
+  .unit { font-size: .35em; color: var(--mute); font-weight: 600; margin-left: 4px; }
+  .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { background: var(--card); border-radius: 20px; padding: 14px 16px; border: 0; color: var(--txt); text-align: left; }
+  .tile .v { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--mute); font-size: 14px; }
+  .hr .v { color: var(--bad); }
+  .msg { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
+    background: #262a33; border-radius: 16px; padding: 14px 16px; font-size: 15px; display: none; z-index: 5; }
+  .msg.show { display: block; }
+  .msg button { margin-top: 10px; margin-right: 8px; border: 0; border-radius: 12px; padding: 10px 14px;
+    background: var(--accent); color: #2a1206; font-weight: 600; font-size: 15px; }
+  .msg button.sec { background: #3a3f4b; color: var(--txt); }
+  .gear { background: none; border: 0; color: var(--mute); font-size: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <button id="power" class="round" aria-label="Accendi">⏻</button>
+    <div style="text-align:center"><div class="clock" id="clock">0:00</div><div class="label" style="font-size:12px">tempo da play</div></div>
+    <div style="width:64px"></div>
+  </div>
+
+  <div class="center">
+    <div class="status" id="status">Premi ⏻ per iniziare</div>
+    <button class="erg" id="erg">WATT FISSI ACCESO</button>
+    <div class="label">Watt impostati</div>
+    <div class="target" id="targetBox">
+      <button class="step" id="minus" aria-label="Meno">−</button>
+      <div class="big" id="target">90</div>
+      <button class="step" id="plus" aria-label="Più">+</button>
+    </div>
+    <div class="label" style="margin-top:22px">Watt effettivi</div>
+    <div class="actual"><span id="actual">–</span></div>
+  </div>
+
+  <div class="bottom">
+    <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l">♥ battiti · tocca per collegare</div></button>
+    <div class="tile"><div class="v" id="cad">–</div><div class="l">cadenza rpm</div></div>
+  </div>
+
+  <div style="text-align:center"><button class="gear" id="settings" aria-label="Impostazioni">⚙︎</button></div>
+</main>
+
+<div class="msg" id="msg"></div>
+
+<script>
+'use strict';
+// ---------- Costanti Bluetooth ----------
+const FTMS = 0x1826, FTMS_DATA = 0x2ad2, FTMS_CP = 0x2ad9;
+const FEC = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e';
+const FEC_RX = '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e';
+const FEC_TX = '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e';
+const HRS = 0x180d, HRM = 0x2a37;
+const STEP = 5, MIN_W = 30, MAX_W = 400;
+
+// ---------- Parser (funzioni pure) ----------
+function parseFtmsBike(dv) {
+  const f = dv.getUint16(0, true); let o = 2; const r = {};
+  if (!(f & 0x1)) { r.speed = dv.getUint16(o, true) / 100; o += 2; } // km/h
+  if (f & 0x2) o += 2;
+  if (f & 0x4) { r.cadence = dv.getUint16(o, true) / 2; o += 2; }
+  if (f & 0x8) o += 2;
+  if (f & 0x10) o += 3;
+  if (f & 0x20) o += 2;
+  if (f & 0x40) { r.power = dv.getInt16(o, true); o += 2; }
+  if (f & 0x80) o += 2;
+  if (f & 0x100) o += 5;
+  if (f & 0x200) { r.hr = dv.getUint8(o); o += 1; }
+  return r;
+}
+function parseFec(dv) {
+  // messaggio ANT: A4 len 4E ch [8 byte pagina] chk
+  if (dv.byteLength < 13 || dv.getUint8(0) !== 0xa4) return {};
+  const p = 4, page = dv.getUint8(p), r = {};
+  if (page === 0x10) {
+    r.speed = dv.getUint16(p + 4, true) * 0.0036; // 0.001 m/s -> km/h
+    const hr = dv.getUint8(p + 6); if (hr !== 0xff && hr > 0) r.hr = hr;
+  } else if (page === 0x19) {
+    const c = dv.getUint8(p + 2); if (c !== 0xff) r.cadence = c;
+    const pw = dv.getUint8(p + 5) | ((dv.getUint8(p + 6) & 0x0f) << 8);
+    if (pw !== 0xfff) r.power = pw;
+  }
+  return r;
+}
+function fecTargetPower(w) {
+  const q = Math.round(w * 4);
+  const m = [0xa4, 0x09, 0x4f, 0x05, 0x31, 0xff, 0xff, 0xff, 0xff, 0xff, q & 0xff, (q >> 8) & 0xff];
+  m.push(m.reduce((a, b) => a ^ b, 0));
+  return new Uint8Array(m);
+}
+function ftmsTargetPower(w) { return new Uint8Array([0x05, w & 0xff, (w >> 8) & 0xff]); }
+// strada piatta: vento 0, pendenza 0%, Crr 0.004, Cw 0.51
+function ftmsFlat() { return new Uint8Array([0x11, 0, 0, 0, 0, 40, 51]); }
+function fecFlat() {
+  // pagina 0x33 (track resistance): pendenza 0% (offset 200%: 20000), Crr 0.004 (0.00005 unit -> 80)
+  const g = 20000, m = [0xa4, 0x09, 0x4f, 0x05, 0x33, 0xff, 0xff, 0xff, 0xff, g & 0xff, (g >> 8) & 0xff, 80];
+  m.push(m.reduce((a, b) => a ^ b, 0));
+  return new Uint8Array(m);
+}
+function parseHr(dv) {
+  const f = dv.getUint8(0);
+  return (f & 1) ? dv.getUint16(1, true) : dv.getUint8(1);
+}
+function fmtTime(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+}
+function buildTcx(samples, start) {
+  let dist = 0;
+  const pts = samples.map(s => {
+    dist += (s.speed || 0) / 3.6;
+    const t = new Date(start + s.t * 1000).toISOString();
+    return '<Trackpoint><Time>' + t + '</Time><DistanceMeters>' + dist.toFixed(1) + '</DistanceMeters>' +
+      (s.hr ? '<HeartRateBpm><Value>' + s.hr + '</Value></HeartRateBpm>' : '') +
+      (s.cadence != null ? '<Cadence>' + Math.round(s.cadence) + '</Cadence>' : '') +
+      '<Extensions><ns3:TPX><ns3:Speed>' + ((s.speed || 0) / 3.6).toFixed(2) + '</ns3:Speed><ns3:Watts>' +
+      Math.round(s.power || 0) + '</ns3:Watts></ns3:TPX></Extensions></Trackpoint>';
+  }).join('');
+  const dur = samples.length ? samples[samples.length - 1].t + 1 : 0;
+  const id = new Date(start).toISOString();
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" ' +
+    'xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Activities><Activity Sport="Biking"><Id>' + id +
+    '</Id><Lap StartTime="' + id + '"><TotalTimeSeconds>' + dur + '</TotalTimeSeconds><DistanceMeters>' + dist.toFixed(1) +
+    '</DistanceMeters><Calories>0</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>' + pts +
+    '</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+}
+if (typeof module !== 'undefined') module.exports = { ftmsTargetPower, ftmsFlat, fecFlat, parseFtmsBike, parseFec, fecTargetPower, parseHr, buildTcx, fmtTime };
+
+// ---------- App ----------
+if (typeof document !== 'undefined') (function () {
+  const $ = id => document.getElementById(id);
+  const ui = { power: $('power'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
+    actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
+  const st = {
+    on: false, erg: localStorage.getItem('erg') !== '0', target: +(localStorage.getItem('target') || 90),
+    trainer: null, mode: null, cp: null, tx: null, live: {}, hrLive: null,
+    start: 0, samples: [], timer: null, wake: null, cpQueue: Promise.resolve()
+  };
+
+  function render() {
+    ui.target.textContent = st.target;
+    ui.power.classList.toggle('on', st.on);
+    ui.erg.textContent = st.erg ? 'WATT FISSI ACCESO' : 'WATT FISSI SPENTO';
+    ui.erg.classList.toggle('off', !st.erg);
+    ui.targetBox.classList.toggle('dim', !st.erg);
+    ui.minus.disabled = ui.plus.disabled = !st.erg;
+  }
+  function status(t) { ui.status.textContent = t; }
+  function message(html, buttons) {
+    ui.msg.innerHTML = '';
+    const p = document.createElement('div'); p.textContent = html; ui.msg.appendChild(p);
+    (buttons || [{ label: 'OK' }]).forEach(b => {
+      const el = document.createElement('button'); el.textContent = b.label; if (b.sec) el.className = 'sec';
+      el.addEventListener('click', () => { ui.msg.classList.remove('show'); b.fn && b.fn(); });
+      ui.msg.appendChild(el);
+    });
+    ui.msg.classList.add('show');
+  }
+
+  // --- invio target al rullo (serializzato, l'ERG del Tacx è lento) ---
+  let pending = null;
+  function sendTarget() {
+    if (!st.trainer) return;
+    pending = st.target;
+    st.cpQueue = st.cpQueue.then(async () => {
+      if (pending == null) return; const w = pending; pending = null;
+      try {
+        if (st.mode === 'ftms') {
+          await st.cp.writeValueWithResponse(st.erg ? ftmsTargetPower(w) : ftmsFlat());
+        } else if (st.mode === 'fec') {
+          await st.tx.writeValueWithoutResponse(st.erg ? fecTargetPower(w) : fecFlat());
+        }
+      } catch (e) { console.log('target', e); }
+    });
+  }
+  function change(d) {
+    if (!st.erg) return;
+    st.target = Math.min(MAX_W, Math.max(MIN_W, st.target + d));
+    localStorage.setItem('target', st.target);
+    if (navigator.vibrate) navigator.vibrate(10);
+    render(); sendTarget();
+  }
+
+  async function connectTrainer() {
+    if (!navigator.bluetooth) throw new Error('nobt');
+    const dev = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [FTMS] }, { services: [FEC] }, { namePrefix: 'Tacx' }],
+      optionalServices: [FTMS, FEC]
+    });
+    dev.addEventListener('gattserverdisconnected', onDisconnect);
+    const gatt = await dev.gatt.connect();
+    let svc = null;
+    try { svc = await gatt.getPrimaryService(FTMS); } catch (e) {}
+    if (svc) {
+      st.mode = 'ftms';
+      const data = await svc.getCharacteristic(FTMS_DATA);
+      st.cp = await svc.getCharacteristic(FTMS_CP);
+      await st.cp.startNotifications();
+      data.addEventListener('characteristicvaluechanged', e => onData(parseFtmsBike(e.target.value)));
+      await data.startNotifications();
+      await st.cp.writeValueWithResponse(new Uint8Array([0x00])); // richiesta controllo
+      await st.cp.writeValueWithResponse(new Uint8Array([0x07])); // start
+    } else {
+      st.mode = 'fec';
+      const s = await gatt.getPrimaryService(FEC);
+      const rx = await s.getCharacteristic(FEC_RX);
+      st.tx = await s.getCharacteristic(FEC_TX);
+      rx.addEventListener('characteristicvaluechanged', e => onData(parseFec(e.target.value)));
+      await rx.startNotifications();
+    }
+    st.trainer = dev;
+    sendTarget();
+    // l'ERG via FE-C va ribadito ogni tanto
+    st.keepAlive = setInterval(() => { if (st.mode === 'fec') sendTarget(); }, 5000);
+  }
+
+  function onData(r) {
+    Object.assign(st.live, r); st.live.at = Date.now();
+    if (r.power != null) ui.actual.textContent = Math.round(r.power);
+    if (r.cadence != null) ui.cad.textContent = Math.round(r.cadence);
+    if (r.hr && !st.hrLive) ui.hr.textContent = r.hr;
+  }
+
+  async function connectHr() {
+    if (!navigator.bluetooth) return message('Questo browser non può usare il Bluetooth. Apri la pagina con Bluefy.');
+    try {
+      const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [HRS] }] });
+      const ch = await (await (await dev.gatt.connect()).getPrimaryService(HRS)).getCharacteristic(HRM);
+      ch.addEventListener('characteristicvaluechanged', e => { st.hrLive = parseHr(e.target.value); ui.hr.textContent = st.hrLive; });
+      await ch.startNotifications();
+      localStorage.setItem('hasHr', '1');
+      dev.addEventListener('gattserverdisconnected', () => { st.hrLive = null; ui.hr.textContent = '–'; });
+    } catch (e) { console.log('hr', e); }
+  }
+
+  function onDisconnect() {
+    if (!st.on) return;
+    status('Rullo scollegato, riprovo…');
+    const dev = st.trainer; st.trainer = null;
+    setTimeout(async () => {
+      try {
+        const gatt = await dev.gatt.connect();
+        st.trainer = dev; status('');
+        // ripristino rapido: rifaccio il setup
+        if (st.mode === 'ftms') {
+          const svc = await gatt.getPrimaryService(FTMS);
+          const data = await svc.getCharacteristic(FTMS_DATA);
+          st.cp = await svc.getCharacteristic(FTMS_CP);
+          await st.cp.startNotifications();
+          data.addEventListener('characteristicvaluechanged', e => onData(parseFtmsBike(e.target.value)));
+          await data.startNotifications();
+          await st.cp.writeValueWithResponse(new Uint8Array([0x00]));
+        } else {
+          const s = await gatt.getPrimaryService(FEC);
+          const rx = await s.getCharacteristic(FEC_RX);
+          st.tx = await s.getCharacteristic(FEC_TX);
+          rx.addEventListener('characteristicvaluechanged', e => onData(parseFec(e.target.value)));
+          await rx.startNotifications();
+        }
+        sendTarget();
+      } catch (e) { status('Rullo scollegato: controlla che sia acceso'); }
+    }, 1500);
+  }
+
+  function tick() {
+    const t = Math.floor((Date.now() - st.start) / 1000);
+    ui.clock.textContent = fmtTime(t);
+    const fresh = Date.now() - (st.live.at || 0) < 4000;
+    if (!fresh) ui.actual.textContent = '–';
+    const s = { t, power: fresh ? st.live.power : 0, cadence: fresh ? st.live.cadence : 0,
+      speed: fresh ? st.live.speed : 0, hr: st.hrLive || (fresh ? st.live.hr : null), target: st.target };
+    if (!st.samples.length || st.samples[st.samples.length - 1].t < t) st.samples.push(s);
+    if (t % 15 === 0) saveDraft();
+  }
+  function saveDraft() {
+    try { localStorage.setItem('draft', JSON.stringify({ start: st.start, samples: st.samples })); } catch (e) {}
+  }
+
+  async function turnOn() {
+    ui.power.classList.add('busy'); status('Collegamento al rullo…');
+    try { await connectTrainer(); }
+    catch (e) {
+      ui.power.classList.remove('busy');
+      if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
+      status('Premi ⏻ per iniziare');
+      return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
+    }
+    ui.power.classList.remove('busy');
+    st.on = true; st.start = Date.now(); st.samples = [];
+    st.timer = setInterval(tick, 1000);
+    try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    status(''); render();
+  }
+
+  async function turnOff() {
+    message('Hai finito?', [
+      { label: 'Sì, salva', fn: finish },
+      { label: 'Continua', sec: true }
+    ]);
+  }
+  async function finish() {
+    st.on = false; clearInterval(st.timer); clearInterval(st.keepAlive);
+    try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x01])); } catch (e) {}
+    try { st.trainer && st.trainer.gatt.disconnect(); } catch (e) {}
+    st.trainer = null;
+    try { st.wake && st.wake.release(); } catch (e) {}
+    render();
+    if (st.samples.length < 60) { localStorage.removeItem('draft'); status('Uscita troppo corta, non salvata'); return; }
+    await deliver(st.start, st.samples);
+  }
+
+  async function deliver(start, samples) {
+    const tcx = buildTcx(samples, start);
+    const name = 'Rulli ' + new Date(start).toLocaleDateString('it-IT');
+    const key = localStorage.getItem('icuKey');
+    if (key) {
+      status('Invio a Intervals.icu…');
+      try {
+        const fd = new FormData();
+        fd.append('file', new Blob([tcx], { type: 'application/xml' }), 'rulli.tcx');
+        const res = await fetch('https://intervals.icu/api/v1/athlete/0/activities?name=' + encodeURIComponent(name) +
+          '&external_id=pedala-' + start, { method: 'POST', headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key) }, body: fd });
+        if (!res.ok) throw new Error('http ' + res.status);
+        localStorage.removeItem('draft');
+        status('');
+        return message('Brava! Allenamento salvato su Intervals.icu 🎉');
+      } catch (e) { console.log('upload', e); }
+    }
+    // piano B: condivisione del file (iPhone: foglio di condivisione)
+    status('');
+    const file = new File([tcx], 'rulli-' + new Date(start).toISOString().slice(0, 10) + '.tcx', { type: 'application/xml' });
+    message('Brava! Non sono riuscita a inviarlo da sola: tocca Condividi e mandalo a Gianmario.', [
+      { label: 'Condividi', fn: async () => {
+        try { await navigator.share({ files: [file], title: name }); localStorage.removeItem('draft'); }
+        catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); }
+      } }
+    ]);
+  }
+
+  function settings() {
+    const has = !!localStorage.getItem('icuKey');
+    message(has ? 'Collegamento a Intervals.icu attivo.' : 'Collega Intervals.icu per salvare da sola ogni uscita.', [
+      { label: has ? 'Cambia chiave' : 'Collega', fn: () => {
+        const k = prompt('Chiave API di Intervals.icu (Impostazioni › Developer Settings). Resta solo su questo telefono.');
+        if (k && k.trim()) localStorage.setItem('icuKey', k.trim());
+      } },
+      ...(has ? [{ label: 'Scollega', sec: true, fn: () => localStorage.removeItem('icuKey') }] : []),
+      { label: 'Chiudi', sec: true }
+    ]);
+  }
+
+  ui.power.addEventListener('click', () => st.on ? turnOff() : turnOn());
+  ui.erg.addEventListener('click', () => {
+    st.erg = !st.erg; localStorage.setItem('erg', st.erg ? '1' : '0');
+    if (navigator.vibrate) navigator.vibrate(15);
+    render(); sendTarget();
+  });
+  ui.minus.addEventListener('click', () => change(-STEP));
+  ui.plus.addEventListener('click', () => change(STEP));
+  $('hrTile').addEventListener('click', connectHr);
+  $('settings').addEventListener('click', settings);
+  document.addEventListener('visibilitychange', async () => {
+    if (st.on && document.visibilityState === 'visible') { try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  });
+
+  // recupero di un'uscita interrotta (app chiusa per sbaglio)
+  try {
+    const d = JSON.parse(localStorage.getItem('draft') || 'null');
+    if (d && d.samples && d.samples.length >= 60) {
+      message('C\'è un\'uscita non salvata del ' + new Date(d.start).toLocaleString('it-IT') + '.', [
+        { label: 'Salvala', fn: () => deliver(d.start, d.samples) },
+        { label: 'Butta via', sec: true, fn: () => localStorage.removeItem('draft') }
+      ]);
+    }
+  } catch (e) {}
+  render();
+})();
+</script>
+</body>
+</html>
