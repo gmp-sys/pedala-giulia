@@ -76,29 +76,6 @@
     opacity: 0; transform: translateY(-12px) scale(.96); transition: opacity .35s, transform .35s; pointer-events: none; }
   .cheer.show { opacity: 1; transform: none; }
   .ticker { display: none; }
-  .topbtns { display: flex; gap: 8px; }
-  .ergb { display: none; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; width: 100%; }
-  .cell { min-width: 0; }
-  .c-steps { display: flex; align-items: flex-end; justify-content: flex-end; }
-  .c-set.dim { opacity: .3; }
-  .tama { position: relative; height: 100%; min-height: 120px; background: #fff; border: 1.5px solid #111; border-radius: 18px; overflow: hidden; color: #111; }
-  .tama-msg { padding: 10px 12px; font-family: "Courier New", ui-monospace, monospace; font-size: 14px; line-height: 1.2; text-transform: uppercase; min-height: 2.4em; }
-  .tama-msg::after { content: "▌"; animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .tama-walk { position: absolute; bottom: 6px; left: 6px; width: 48px; height: 48px; animation: wander 14s ease-in-out infinite alternate; }
-  .tama-cat { display: block; width: 48px; height: 48px; background: #111; -webkit-mask: var(--cat) center / contain no-repeat; mask: var(--cat) center / contain no-repeat;
-    animation: bob .8s steps(2) infinite; }
-  .tama-heart { position: absolute; top: -18px; left: 16px; font-size: 16px; opacity: 0; }
-  @keyframes wander { 0%, 10% { left: 6px; } 45%, 55% { left: calc(50% - 24px); } 90%, 100% { left: calc(100% - 54px); } }
-  @keyframes bob { 50% { transform: translateY(-2px); } }
-  @keyframes jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } }
-  @keyframes heart { 0% { opacity: 0; transform: translateY(6px); } 30%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
-  .tama canvas { display: block; position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
-  .tama.happy .tama-cat { animation: jump .45s ease-out 5; }
-  .tama.happy .tama-walk { animation-play-state: paused; }
-  .tama.love .tama-heart { animation: heart 2.4s ease forwards; }
-
   @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   /* ================= TEMI (scegli con ?tema=1..6) ================= */
   /* 1 · Hello: carta chiara, grotesk grande, card color terra */
@@ -255,22 +232,21 @@
   }
 
 
-  /* ===== griglia 2x2 + tamagotchi ===== */
+  /* striscia-tamagotchi: il gattino pixel vive nella striscia bianca */
+  .tama { display: none; }
+  body[data-t="2"] .tama { display: block; position: relative; align-self: stretch; flex: 1 0 auto; min-height: 124px; margin-top: 8px;
+    background: #fff; border: 1.5px solid #111; border-radius: 18px; overflow: hidden; }
+  body[data-t="2"] .tama canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+  /* ===== variante: lucchetto in alto, play tra battiti e cadenza, gattino in fondo ===== */
+  .topbtns { display: flex; gap: 8px; }
+  .ergb { display: none; }
+  .tamapanel { display: none; }
   body[data-t="2"] .ergb { display: grid; width: 42px; height: 42px; }
   body[data-t="2"] .ergb svg { width: 20px; height: 20px; }
   body[data-t="2"] .ergb .lk-off { display: none; }
   body[data-t="2"] .ergb.off .lk-on { display: none; } body[data-t="2"] .ergb.off .lk-off { display: block; }
   body[data-t="2"] .ergb:not(.off) { background: #111 !important; color: #e6ffe6 !important; }
-  body[data-t="2"] .erg { display: none; }
-  body[data-t="2"] .center { padding: 44px var(--m) 18px !important; }
-  body[data-t="2"] .grid2 { flex: 1; grid-template-rows: auto 1fr; gap: 24px 12px; }
-  body[data-t="2"] .c-set .big { text-align: left; width: auto; font-size: 72px; }
-  body[data-t="2"] .actual { margin: 0 !important; font-size: 72px; }
-  body[data-t="2"] .c-steps { margin: 0 !important; gap: 0; align-self: end; }
-  body[data-t="2"] .c-steps .step { width: 72px; height: 72px; }
-  body[data-t="2"] .c-tama { align-self: stretch; display: flex; }
-  body[data-t="2"] .tama { flex: 1; border-radius: 3px; border-width: 2px; min-height: 130px; }
-  body[data-t="2"] .c-act { align-self: start; }
   /* play al centro tra battiti e cadenza */
   body[data-t="2"] .bottom { grid-template-columns: 1fr auto 1fr; align-items: stretch; }
   body[data-t="2"] .bottom .controls { order: 0 !important; background: transparent !important; padding: 0 !important; flex-direction: column;
@@ -282,27 +258,21 @@
   body[data-t="2"] .bottom .ctl[hidden] { display: none; }
   body[data-t="2"] .bottom:has(.stop:not([hidden])) .ctl { width: 52px !important; height: 52px !important; }
 
-  body[data-t="2"] .target .big { order: 0; }
-  @media (max-height: 760px) {
-    body[data-t="2"] .c-set .big, body[data-t="2"] .actual { font-size: 60px; }
-    body[data-t="2"] .c-steps .step { width: 62px; height: 62px; }
-    body[data-t="2"] .tama { min-height: 100px; }
-  }
-  @media (max-height: 700px) {
-    body[data-t="2"] .c-set .big, body[data-t="2"] .actual { font-size: 50px; }
-    body[data-t="2"] .c-steps .step { width: 54px; height: 54px; }
-    body[data-t="2"] .grid2 { gap: 14px 10px; }
-    body[data-t="2"] .tama-msg { font-size: 12px; }
-  }
-
-
-  /* + e − semplici (senza gattino) */
+  body[data-t="2"] .erg { display: none; }
+  body[data-t="2"] .center { padding-top: 40px !important; flex: none !important; }
+  body[data-t="2"] .actual { margin-bottom: 4px !important; }
+  body[data-t="2"] .tamapanel { display: flex; order: 10; flex: 1 0 auto; position: relative; background: var(--card); border-radius: 22px; padding: 36px var(--m) var(--m); }
+  body[data-t="2"] .tamapanel::before, body[data-t="2"] .tamapanel::after { content: ""; position: absolute; top: 13px; left: 13px; width: 11px; height: 11px; border-radius: 50%; background: #111; }
+  body[data-t="2"] .tamapanel::after { left: auto; right: 13px; }
+  body[data-t="2"] .tamapanel .tama { flex: 1; margin: 0; min-height: 168px; }
+  @media (max-height: 760px) { body[data-t="2"] .tamapanel .tama { min-height: 150px; } }
+  /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
   body[data-t="2"] .step:active .face { fill: rgba(0,0,0,.08); }
   body[data-t="2"] .step .line { stroke-width: 3.2; stroke-linecap: butt; }
-  body[data-t="2"] .c-steps { gap: 10px !important; }
-  body[data-t="2"] .c-steps .step { width: 58px !important; height: 58px !important; }
+  body[data-t="2"] .target { gap: 10px !important; }
+  body[data-t="2"] .target .step { width: 58px !important; height: 58px !important; }
 
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
@@ -387,27 +357,27 @@
   <div class="center">
     <div class="status" id="status">Premi ▶︎ per iniziare</div>
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
-    <div class="grid2">
-      <div class="cell c-set" id="cSet"><div class="label">Watt impostati</div><div class="big" id="target">50</div></div>
-      <div class="cell c-steps target" id="targetBox">
-        <button class="step" id="minus" aria-label="Meno"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M33 50 H67"/></g></svg></button>
-        <button class="step" id="plus" aria-label="Più"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M33 50 H67"/><path d="M50 33 V67"/></g></svg></button>
-      </div>
-      <div class="cell c-act"><div class="label">Watt effettivi</div><div class="actual"><span id="actual">–</span></div></div>
-      <div class="cell c-tama"><div class="tama" id="tama"><canvas id="tamaCv"></canvas><div class="tama-msg" id="tamaMsg" hidden></div></div></div>
+    <div class="label">Watt impostati</div>
+    <div class="target" id="targetBox">
+      <button class="step" id="minus" aria-label="Meno"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M33 50 H67"/></g></svg></button>
+      <div class="big" id="target">50</div>
+      <button class="step" id="plus" aria-label="Più"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M33 50 H67"/><path d="M50 33 V67"/></g></svg></button>
     </div>
+    <div class="label" style="margin-top:22px">Watt effettivi</div>
+    <div class="actual"><span id="actual">–</span></div>
   </div>
-
 
   <div class="bottom">
     <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l" id="hrLabel">♥ tocca per collegare la fascia</div></button>
-    <div class="controls">
+  <div class="controls">
       <button class="ctl play" id="play" aria-label="Avvia"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
       <button class="ctl pause" id="pause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
       <button class="ctl stop" id="stop" aria-label="Stop" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
     </div>
     <div class="tile"><div class="v" id="cad">–</div><div class="l">cadenza rpm</div></div>
   </div>
+
+  <div class="tamapanel"><div class="tama" id="tama"><canvas id="tamaCv"></canvas></div></div>
 
   <div style="text-align:center"><button class="gear" id="settings" aria-label="Impostazioni">⚙︎</button></div>
 </main>
@@ -505,7 +475,7 @@ if (typeof document !== 'undefined') (function () {
   const qT = new URLSearchParams(location.search).get('tema');
   if (qT !== null) localStorage.setItem('tema', qT);
   const tema = localStorage.getItem('tema') || '2'; if (tema !== '0') document.body.dataset.t = tema;
-  const ui = { ergBtn: $('ergBtn'), cSet: $('cSet'), tama: $('tama'), tamaMsg: $('tamaMsg'), play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
+  const ui = { ergBtn: $('ergBtn'), play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
     on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: START_W,
@@ -520,16 +490,14 @@ if (typeof document !== 'undefined') (function () {
     ui.stop.hidden = !st.on || !st.paused;
     ui.play.setAttribute('aria-label', st.on ? 'Riprendi' : 'Avvia');
     ui.erg.textContent = st.erg ? 'WATT FISSI ACCESO' : 'WATT FISSI SPENTO';
+    ui.ergBtn.classList.toggle('off', !st.erg); ui.ergBtn.setAttribute('aria-label', st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti');
     ui.erg.classList.toggle('off', !st.erg);
     ui.targetBox.classList.toggle('dim', !st.erg);
-    ui.cSet.classList.toggle('dim', !st.erg);
-    ui.ergBtn.classList.toggle('off', !st.erg);
-    ui.ergBtn.setAttribute('aria-label', st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti');
     ui.minus.disabled = ui.plus.disabled = !st.erg;
   }
   function status(t) {
     ui.status.textContent = t;
-    st.statusText = t; if (!st.cheering) tamaType(t);
+    st.statusText = t; if (!st.cheering && typeof tamaType === 'function') tamaType(t);
   }
   function message(html, buttons) {
     ui.msg.innerHTML = '';
@@ -876,15 +844,14 @@ if (typeof document !== 'undefined') (function () {
   }
 
   ui.play.addEventListener('click', play);
+  ui.ergBtn.addEventListener('click', () => { toggleErg(); if (!st.cheering) tamaType(st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti: usa il cambio'); clearTimeout(st.ergMsg); st.ergMsg = setTimeout(() => { if (!st.cheering) tamaType(st.statusText || ''); }, 4000); });
   ui.pause.addEventListener('click', pause);
   ui.stop.addEventListener('click', stop);
-  function toggleErg() {
+  ui.erg.addEventListener('click', () => {
     st.erg = !st.erg; localStorage.setItem('erg', st.erg ? '1' : '0');
     if (navigator.vibrate) navigator.vibrate(15);
     render(); sendTarget();
-  }
-  ui.erg.addEventListener('click', toggleErg);
-  ui.ergBtn.addEventListener('click', () => { toggleErg(); if (!st.cheering) tamaType(st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti: usa il cambio'); clearTimeout(st.ergMsg); st.ergMsg = setTimeout(() => { if (!st.cheering) tamaType(st.statusText || ''); }, 4000); });
+  });
   ui.minus.addEventListener('click', () => change(-STEP));
   ui.plus.addEventListener('click', () => change(STEP));
   $('hrTile').addEventListener('click', connectHr);
