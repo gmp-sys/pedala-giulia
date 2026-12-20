@@ -142,6 +142,7 @@
   body[data-t="2"] .cheer { display: none; }
   /* respiro: meno pesi, più vuoto */
   body[data-t="2"] main { display: flex; flex-direction: column; }
+
   body[data-t="2"] .center { flex: 1; }
   body[data-t="2"] .controls { order: 10; padding: 16px; }
   body[data-t="2"] main > div:last-child { order: 11; }
@@ -170,6 +171,33 @@
   body[data-t="2"] .msg { background: #e6ffe6; color: #111; }
   body[data-t="2"] .msg button { background: #111; color: #e6ffe6; border-radius: 999px; font-weight: 400; }
   body[data-t="2"] .msg button.sec { background: transparent; color: #111; border: 1.5px solid #111; }
+
+  /* ===== griglia svizzera: modulo 8px, margini 20px, tutto a bandiera a sinistra ===== */
+  body[data-t="2"] { --m: 20px; }
+  body[data-t="2"] .top .spacer { display: none; }
+  body[data-t="2"] .top { padding: 16px var(--m) !important; }
+  body[data-t="2"] .clockbox { text-align: left !important; flex: 1; display: flex; flex-direction: column-reverse; gap: 4px; }
+  body[data-t="2"] .clockbox .label { font-size: 13px !important; }
+  body[data-t="2"] .btline { text-align: left; padding: 0 var(--m); }
+  body[data-t="2"] .center { align-items: stretch; text-align: left; justify-content: flex-start;
+    padding: 56px var(--m) 16px !important; gap: 0; }
+  body[data-t="2"] .erg { left: 40px; transform: none; top: 6px; }
+  body[data-t="2"] .status { text-align: left; min-height: 0; margin-bottom: 8px; }
+  body[data-t="2"] .center .label { margin: 0 0 8px 0 !important; font-size: 13px; }
+  body[data-t="2"] .target { justify-content: flex-start; gap: 8px; margin: 0 0 24px 0; }
+  body[data-t="2"] .target .big { order: -1; flex: 1; text-align: left; width: auto; font-size: 72px; }
+  body[data-t="2"] .step { width: 72px; height: 72px; }
+  body[data-t="2"] .actual { text-align: left; font-size: 72px; margin: 0 0 24px 0; }
+  body[data-t="2"] .ticker { margin-top: auto; flex: none; height: 40px; }
+  body[data-t="2"] .target, body[data-t="2"] .actual, body[data-t="2"] .center .label, body[data-t="2"] .status { flex: none; }
+  body[data-t="2"] .ticker span { font-size: 15px; }
+  body[data-t="2"] .bottom { gap: 8px; }
+  body[data-t="2"] .tile { text-align: left; padding: 36px var(--m) 14px !important; display: flex; flex-direction: column-reverse; gap: 4px; }
+  body[data-t="2"] .tile .l { font-size: 13px; }
+  body[data-t="2"] .tile .v { font-size: 36px; }
+  body[data-t="2"] .controls { justify-content: flex-start; gap: 8px; padding: 32px var(--m) 14px !important; }
+  body[data-t="2"] .gear { display: block; margin: 0 0 0 var(--m); }
+  body[data-t="2"] main > div:last-child { text-align: left !important; }
 
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
@@ -236,8 +264,8 @@
 <body>
 <main>
   <div class="top">
-    <div style="width:64px"></div>
-    <div style="text-align:center"><div class="clock" id="clock">0:00</div><div class="label" style="font-size:12px">tempo da play</div></div>
+    <div class="spacer" style="width:64px"></div>
+    <div class="clockbox" style="text-align:center"><div class="clock" id="clock">0:00</div><div class="label" style="font-size:12px">tempo da play</div></div>
     <button id="bt" class="round bt" aria-label="Bluetooth">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
     </button>
