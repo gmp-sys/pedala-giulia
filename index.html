@@ -74,6 +74,8 @@
     font-size: 26px; font-weight: 800; line-height: 1.2; box-shadow: 0 10px 40px rgba(0,0,0,.5);
     opacity: 0; transform: translateY(-12px) scale(.96); transition: opacity .35s, transform .35s; pointer-events: none; }
   .cheer.show { opacity: 1; transform: none; }
+  .ticker { display: none; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   /* ================= TEMI (scegli con ?tema=1..6) ================= */
   /* 1 · Hello: carta chiara, grotesk grande, card color terra */
   body[data-t="1"] { --bg:#f1f0ec; --card:#e3ddd3; --txt:#232323; --mute:#7c776f; --accent:#b5704a; --ok:#232323; --bad:#a8574b; }
@@ -129,6 +131,15 @@
   body[data-t="2"] .actual { font-size: 86px; }
   body[data-t="2"] .center, body[data-t="2"] .top, body[data-t="2"] .controls, body[data-t="2"] .btline { min-width: 0; overflow: hidden; }
   body[data-t="2"] main { grid-template-columns: minmax(0, 1fr); }
+  /* WATT FISSI in fila con i pallini, striscia messaggi che scorre */
+  body[data-t="2"] .erg { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
+    background: #fff; }
+  body[data-t="2"] .center { padding-top: 64px !important; padding-bottom: 20px !important; }
+  body[data-t="2"] .ticker { display: block; align-self: stretch; margin-top: auto; height: 40px; background: #fff;
+    border: 1.5px solid #111; border-radius: 999px; overflow: hidden; white-space: nowrap; position: relative; }
+  body[data-t="2"] .ticker span { display: inline-block; padding-left: 100%; line-height: 37px; font-size: 17px; color: #111; }
+  body[data-t="2"] .ticker span.run { animation: marquee 10s linear 2; }
+  body[data-t="2"] .cheer { display: none; }
   /* respiro: meno pesi, più vuoto */
   body[data-t="2"] main { display: flex; flex-direction: column; }
   body[data-t="2"] .center { flex: 1; }
@@ -142,7 +153,7 @@
   body[data-t="2"] .bt svg { width: 20px; height: 20px; }
   body[data-t="2"] .btline { background: transparent; color: #e6ffe6; font-size: 12px; padding: 0 6px; text-align: right; }
   body[data-t="2"] .center { padding: 48px 20px 40px; }
-  body[data-t="2"] .erg { font-size: 14px; padding: 7px 18px; margin-bottom: 26px; }
+  body[data-t="2"] .erg { font-size: 13px; padding: 6px 16px; margin-bottom: 0; }
   body[data-t="2"] .label { font-size: 14px; }
   body[data-t="2"] .big, body[data-t="2"] .actual { font-size: 66px; }
   body[data-t="2"] .big { width: 120px; }
@@ -245,6 +256,7 @@
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
+    <div class="ticker" id="ticker"><span id="tickerText"></span></div>
   </div>
 
   <div class="controls">
@@ -503,6 +515,9 @@ if (typeof document !== 'undefined') (function () {
   function cheer(text) {
     const el = document.getElementById('cheer');
     el.textContent = text; el.classList.add('show');
+    const tk = document.getElementById('tickerText');
+    tk.classList.remove('run'); tk.textContent = text; void tk.offsetWidth; tk.classList.add('run');
+    tk.onanimationend = () => { tk.classList.remove('run'); tk.textContent = ''; };
     if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
     clearTimeout(cheerTimer); cheerTimer = setTimeout(() => el.classList.remove('show'), 5000);
   }
