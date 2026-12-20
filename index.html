@@ -764,7 +764,8 @@ if (typeof document !== 'undefined') (function () {
     tv.mood = mood;
     const wagEvery = { sleep: 0, calm: 8, ok: 4, happy: 2, wild: 1 }[mood];
     const hopRate = { sleep: 0, calm: 0, ok: 1, happy: 1.6, wild: 3 }[mood];
-    tv.ground = (tv.ground || 0) + cad / 30; // il terreno scorre come nel gioco del dinosauro
+    const roadCad = fresh && !st.paused ? (st.live.cadence || 0) : 0; // la strada scorre appena pedala, anche prima del play e prima che arrivi il gattino
+    tv.ground = (tv.ground || 0) + roadCad / 30; // il terreno scorre come nel gioco del dinosauro
     // scatti di corsa: solo quando Giulia accelera (o raramente a caso), poi torna seduto
     if (tv.frame % 10 === 0) { tv.hist = (tv.hist || []).concat([[cad, fresh ? (st.live.power || 0) : 0]]).slice(-6); }
     if (!(tv.runT > 0) && mood !== 'sleep' && mood !== 'calm' && Date.now() > (tv.runCool || 0) && tv.hist && tv.hist.length >= 5) {
