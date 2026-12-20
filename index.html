@@ -417,11 +417,12 @@
 <script>
 'use strict';
 // ---------- Costanti Bluetooth ----------
-const FTMS = 0x1826, FTMS_DATA = 0x2ad2, FTMS_CP = 0x2ad9;
+// UUID scritti per intero: Bluefy (iPhone) non accetta sempre le forme brevi numeriche
+const FTMS = '00001826-0000-1000-8000-00805f9b34fb', FTMS_DATA = '00002ad2-0000-1000-8000-00805f9b34fb', FTMS_CP = '00002ad9-0000-1000-8000-00805f9b34fb';
 const FEC = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e';
 const FEC_RX = '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e';
 const FEC_TX = '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e';
-const HRS = 0x180d, HRM = 0x2a37;
+const HRS = '0000180d-0000-1000-8000-00805f9b34fb', HRM = '00002a37-0000-1000-8000-00805f9b34fb';
 const STEP = 5, MIN_W = 30, MAX_W = 400, START_W = 50;
 
 // ---------- Parser (funzioni pure) ----------
@@ -562,10 +563,16 @@ if (typeof document !== 'undefined') (function () {
     render(); sendTarget();
   }
 
+  function errInfo(e) {
+    let t = ''; try { t = (e && (e.name || e.message)) ? (e.name || '') + ' ' + (e.message || '') : (typeof e === 'object' ? JSON.stringify(e) : String(e)); } catch (x) { t = String(e); }
+    return (st.btStep || '?') + ' → ' + (t || 'errore vuoto');
+  }
   async function setupTrainer(dev) {
     dev.removeEventListener('gattserverdisconnected', onDisconnect);
     dev.addEventListener('gattserverdisconnected', onDisconnect);
+    st.btStep = 'collegamento a ' + (dev.name || 'dispositivo senza nome');
     const gatt = await dev.gatt.connect();
+    st.btStep = 'lettura servizi di ' + (dev.name || 'dispositivo');
     let ok = false, lastErr = null;
     // 1) FTMS (standard); se qualcosa va storto, 2) FE-C Tacx
     try {
@@ -599,6 +606,7 @@ if (typeof document !== 'undefined') (function () {
     if (!navigator.bluetooth) throw new Error('nobt');
     // ?tutti=1 mostra tutti i dispositivi Bluetooth vicini (per capire come si chiama il rullo)
     const all = new URLSearchParams(location.search).has('tutti');
+    st.btStep = 'scelta del dispositivo';
     const dev = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: [FTMS, FEC] } : {
       filters: [{ services: [FTMS] }, { services: [FEC] }, { namePrefix: 'Tacx' }, { namePrefix: 'TACX' }, { namePrefix: 'Flow' }],
       optionalServices: [FTMS, FEC]
@@ -856,7 +864,7 @@ if (typeof document !== 'undefined') (function () {
       ui.play.classList.remove('busy');
       status("Hai preso l'acqua? Acceso il ventilatore? Quando sei pronta premi play!");
       if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
-      return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + (e.name || '') + ': ' + (e.message || '') + ')');
+      return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + errInfo(e) + ')');
     }
     ui.play.classList.remove('busy');
     st.target = START_W; // ogni uscita parte da 50 W
@@ -951,7 +959,7 @@ if (typeof document !== 'undefined') (function () {
     try { await connectTrainer(); }
     catch (e) {
       if (e.message === 'nobt') message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
-      else if (e.name !== 'NotFoundError') message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + (e.name || '') + ': ' + (e.message || '') + ')');
+      else if (e.name !== 'NotFoundError') message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + errInfo(e) + ')');
     }
   });
   $('settings').addEventListener('click', settings);
