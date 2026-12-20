@@ -713,14 +713,25 @@ if (typeof document !== 'undefined') (function () {
     // gattino: cammina, si siede, sbatte gli occhi, salta
     let rows, y = gy - SPR_H * CS + 1;
     const maxX = W - SPR_W * CS - 1;
+    // umore in base alla cadenza: dorme / tranquillo / contento / felicissimo / scatenato
+    const fresh = Date.now() - (st.live.at || 0) < 4000;
+    const cad = st.on && !st.paused && fresh ? (st.live.cadence || 0) : 0;
+    const mood = cad < 20 ? 'sleep' : cad < 70 ? 'calm' : cad < 85 ? 'ok' : cad <= 95 ? 'happy' : 'wild';
+    tv.mood = mood;
+    const wagEvery = { sleep: 0, calm: 8, ok: 4, happy: 2, wild: 1 }[mood];
+    const hopRate = { sleep: 0, calm: 0, ok: 1, happy: 1.6, wild: 3 }[mood];
+    tv.ground = (tv.ground || 0) + cad / 30; // il terreno scorre come nel gioco del dinosauro
     if (tv.happy > 0) {
       const ph = tv.happy % 8; y -= [0, 3, 6, 8, 9, 8, 6, 3][ph]; rows = CAT.sit; tv.happy--;
     } else if (tv.hop > 0) {
-      // saltello verso un nuovo punto
-      const t = 1 - tv.hop / 10; tv.x = tv.hopFrom + (tv.hopTo - tv.hopFrom) * t; y -= Math.round(Math.sin(t * Math.PI) * 7); rows = CAT.wag; tv.hop--;
+      const t = 1 - tv.hop / 10; tv.x = tv.hopFrom + (tv.hopTo - tv.hopFrom) * t; y -= Math.round(Math.sin(t * Math.PI) * (mood === 'wild' ? 10 : 7)); rows = CAT.wag; tv.hop--;
+    } else if (mood === 'sleep') {
+      rows = CAT.blink; // occhi chiusi
+      tv.zz = ((tv.zz || 0) + 1) % 30;
     } else {
-      rows = (tv.frame % 50) < 2 ? CAT.blink : ((tv.frame >> 2) % 2 ? CAT.wag : CAT.sit);
-      if (--tv.next <= 0) { tv.hopFrom = tv.x; tv.hopTo = Math.max(1, Math.min(maxX, tv.x + (Math.random() < .5 ? -1 : 1) * (6 + (Math.random() * 14 | 0)))); tv.hop = 10; tv.next = 40 + (Math.random() * 80 | 0); }
+      rows = (tv.frame % 50) < 2 ? CAT.blink : ((tv.frame / wagEvery | 0) % 2 ? CAT.wag : CAT.sit);
+      if (hopRate && (tv.next -= hopRate) <= 0) { tv.hopFrom = tv.x; tv.hopTo = Math.max(1, Math.min(maxX, tv.x + (Math.random() < .5 ? -1 : 1) * (6 + (Math.random() * 14 | 0)))); tv.hop = 10; tv.next = 40 + (Math.random() * 80 | 0); }
+      if (mood === 'happy' && tv.love <= 0 && Math.random() < .004) tv.love = 24; // cuoricini quando è nella zona giusta
     }
     tv.x = Math.min(Math.max(tv.x, 1), W - SPR_W * CS - 1);
     const x0 = Math.round(tv.x), headX = x0 + 12;
@@ -738,8 +749,14 @@ if (typeof document !== 'undefined') (function () {
     }
     // terreno stile dinosauro
     g.fillRect(0, gy, W, 1);
-    for (let i = 0; i < W; i += 7) { const px = (i * 13 + 5) % W; g.fillRect(px, gy + 2, (i % 3) + 1, 1); }
+    const off = Math.floor(tv.ground || 0);
+    for (let i = 0; i < W; i += 7) { const px = ((((i * 13 + 5) - off) % W) + W) % W; g.fillRect(px, gy + 2, (i % 3) + 1, 1); }
+    if (tv.mood === 'wild' && tv.hop > 0) for (let k = 0; k < 3; k++) g.fillRect(Math.round(tv.x) - 4 - k * 3, gy - 8 - k * 4, 3, 1); // linee di velocità
     drawSprite(g, rows, x0, y, false);
+    if (tv.mood === 'sleep') { // Zzz che salgono
+      const zx = x0 + 24 + (tv.zz >> 3), zy = y - 2 - (tv.zz >> 2), gl = FONT['Z'];
+      for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(zx + rx, zy + ry, 1, 1);
+    }
     if (tv.love > 0) { const gl = FONT['♥'], hx = headX - 2, hy = y - 9 - ((30 - tv.love) >> 3);
       if (tv.love % 6 < 5) for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(hx + rx, hy + ry, 1, 1); tv.love--; }
   }
