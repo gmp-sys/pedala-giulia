@@ -316,6 +316,11 @@
   body[data-t="2"] .tamapanel { min-height: 190px; padding: 6px 4px 4px !important; }
   body[data-t="2"] .tamapanel .tama { min-height: 0 !important; }
   @media (max-height: 760px) { body[data-t="2"] .target .big, body[data-t="2"] .actual { font-size: 56px !important; } }
+
+  /* niente riga "rullo collegato": se non è collegato lampeggia l'icona Bluetooth */
+  body[data-t="2"] .btline { display: none !important; }
+  @keyframes btblink { 50% { opacity: .15; } }
+  body[data-t="2"] .bt:not(.ok) svg { animation: btblink 1.1s steps(1) infinite; }
   /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
