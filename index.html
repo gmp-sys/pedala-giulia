@@ -289,6 +289,12 @@
   /* dati al centro dei box, a prescindere dai pallini */
   body[data-t="2"] .center { justify-content: center !important; padding-top: 28px !important; padding-bottom: 28px !important; }
   body[data-t="2"] .tile { justify-content: center !important; padding: 22px 30px !important; }
+
+  /* niente pallini di fissaggio */
+  body[data-t="2"] .center::before, body[data-t="2"] .center::after, body[data-t="2"] .tile::before, body[data-t="2"] .tile::after,
+  body[data-t="2"] .controls::before, body[data-t="2"] .controls::after, body[data-t="2"] .tamapanel::before, body[data-t="2"] .tamapanel::after { display: none !important; }
+  body[data-t="2"] .tile { padding: 18px 16px !important; }
+  body[data-t="2"] .tamapanel { padding: 10px 6px 8px !important; }
   /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
