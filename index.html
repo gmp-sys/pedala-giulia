@@ -14,10 +14,11 @@
     --accent: #ff7a45; --ok: #3ccf8e; --bad: #ff5468;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; overscroll-behavior: none; overflow-x: hidden; }
-  main { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto auto auto;
+  main { min-height: 100%; height: auto; display: grid; grid-template-rows: auto auto 1fr auto auto auto;
     gap: 14px; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .round { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--card);
@@ -201,6 +202,35 @@
   body[data-t="2"] .gear { display: block; margin: 0 0 0 var(--m); }
   body[data-t="2"] main > div:last-child { text-align: left !important; }
 
+
+  /* telefono reale: niente tagli, pannello cresce col contenuto; stato dentro la striscia */
+  body[data-t="2"] .center, body[data-t="2"] .top, body[data-t="2"] .controls { overflow: visible !important; }
+  body[data-t="2"] .center { flex: 1 0 auto; }
+  body[data-t="2"] .status { display: none; }
+  body[data-t="2"] .ticker .idle { position: absolute; left: 18px; top: 0; line-height: 37px; font-size: 15px; color: #111; padding: 0 !important; animation: none !important; }
+  body[data-t="2"] .ticker .idle:empty { display: none; }
+  body[data-t="2"] .ticker:has(#tickerText.run) .idle { display: none; }
+  body[data-t="2"] .center .label { font-size: 14px; }
+  @media (max-height: 760px) {
+    body[data-t="2"] .target .big, body[data-t="2"] .actual { font-size: 60px; }
+    body[data-t="2"] .target, body[data-t="2"] .actual { margin-bottom: 16px !important; }
+    body[data-t="2"] .center { padding-top: 52px !important; }
+    body[data-t="2"] .tile { padding-top: 32px !important; }
+    body[data-t="2"] .tile .v { font-size: 30px; }
+  }
+  @media (max-height: 700px) {
+    body[data-t="2"] .top { padding-top: 10px !important; padding-bottom: 10px !important; }
+    body[data-t="2"] .clock { font-size: 24px; }
+    body[data-t="2"] .target .big, body[data-t="2"] .actual { font-size: 52px; }
+    body[data-t="2"] .step { width: 60px; height: 60px; }
+    body[data-t="2"] .target, body[data-t="2"] .actual { margin-bottom: 10px !important; }
+    body[data-t="2"] .center { padding-top: 46px !important; }
+    body[data-t="2"] .tile { padding: 28px var(--m) 10px !important; }
+    body[data-t="2"] .tile .v { font-size: 26px; }
+    body[data-t="2"] .controls { padding-top: 24px !important; padding-bottom: 10px !important; }
+    body[data-t="2"] .ctl { width: 50px; height: 50px; }
+  }
+
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
   body[data-t="3"] .clock { font-size: 64px; font-weight: 300; }
@@ -276,7 +306,7 @@
   <div class="btline"><span id="btName">rullo non collegato</span><span id="btHr" style="display:none"> · ♥ fascia</span></div>
 
   <div class="center">
-    <div class="status" id="status">Premi ▶ per iniziare</div>
+    <div class="status" id="status">Premi ▶︎ per iniziare</div>
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
     <div class="label">Watt impostati</div>
     <div class="target" id="targetBox">
@@ -286,7 +316,7 @@
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
-    <div class="ticker" id="ticker"><span id="tickerText"></span></div>
+    <div class="ticker" id="ticker"><span class="idle" id="tickerIdle">Premi ▶︎ per iniziare</span><span id="tickerText"></span></div>
   </div>
 
   <div class="controls">
@@ -415,7 +445,10 @@ if (typeof document !== 'undefined') (function () {
     ui.targetBox.classList.toggle('dim', !st.erg);
     ui.minus.disabled = ui.plus.disabled = !st.erg;
   }
-  function status(t) { ui.status.textContent = t; }
+  function status(t) {
+    ui.status.textContent = t;
+    const idle = document.getElementById('tickerIdle'); if (idle) idle.textContent = t;
+  }
   function message(html, buttons) {
     ui.msg.innerHTML = '';
     const p = document.createElement('div'); p.textContent = html; ui.msg.appendChild(p);
@@ -592,7 +625,7 @@ if (typeof document !== 'undefined') (function () {
     try { if (!st.trainer) await connectTrainer(); }
     catch (e) {
       ui.play.classList.remove('busy');
-      status('Premi ▶ per iniziare');
+      status('Premi ▶︎ per iniziare');
       if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
       return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
     }
@@ -626,7 +659,7 @@ if (typeof document !== 'undefined') (function () {
     try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x01])); } catch (e) {}
     sendTarget(); // il rullo resta collegato per la prossima volta
     try { st.wake && st.wake.release(); } catch (e) {}
-    render(); status('Premi ▶ per iniziare');
+    render(); status('Premi ▶︎ per iniziare');
     if (st.samples.length < 60) { localStorage.removeItem('draft'); status('Uscita troppo corta, non salvata'); return; }
     await deliver(st.start, st.samples);
   }
@@ -667,6 +700,7 @@ if (typeof document !== 'undefined') (function () {
         if (k && k.trim()) localStorage.setItem('icuKey', k.trim());
       } },
       ...(has ? [{ label: 'Scollega', sec: true, fn: () => localStorage.removeItem('icuKey') }] : []),
+      { label: 'Aggiorna app', sec: true, fn: () => location.reload() },
       { label: 'Chiudi', sec: true }
     ]);
   }
