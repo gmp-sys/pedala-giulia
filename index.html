@@ -40,8 +40,9 @@
   .target { display: flex; align-items: center; gap: 6px; }
   .step { width: 92px; height: 92px; flex: none; border: 0; background: none; padding: 0; color: var(--txt); }
   .step svg { width: 100%; height: 100%; display: block; }
-  .step .face { fill: var(--card); transition: fill .1s; }
-  .step:active .face { fill: #3a3a40; }
+  .step .face { fill: transparent; transition: fill .1s; }
+  .step .line { fill: none; stroke: var(--txt); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+  .step:active .face { fill: rgba(128,128,128,.18); }
   .step .sign { stroke: var(--txt); stroke-width: 5; stroke-linecap: round; }
   .step .whisk { stroke: #55555c; stroke-width: 2; stroke-linecap: round; }
   .step:disabled { opacity: .25; }
@@ -80,26 +81,54 @@
   body[data-t="1"] .tile.hr { background: #c9b59b; } body[data-t="1"] .bottom .tile:last-child { background: #8f9c8e; }
   body[data-t="1"] .tile .v, body[data-t="1"] .hr .v { color: #3a352f; } body[data-t="1"] .tile .l { color: #4b463f; }
   body[data-t="1"] .ctl.play, body[data-t="1"] .ctl.pause { background: #232323; color: #f1f0ec; } body[data-t="1"] .ctl.stop { background: #b08578; }
-  body[data-t="1"] .step .face { fill: #c99c72; } body[data-t="1"] .step .sign { stroke: #2b241d; } body[data-t="1"] .step .whisk { stroke: #8a6a4d; }
+    
   body[data-t="1"] .bt.ok { background: #8f9c8e; }
   body[data-t="1"] .cheer { background: #c99c72; color: #232323; box-shadow: none; }
 
-  /* 2 · Swiss rosa: pannelli rosa su nero, pallini agli angoli, mono */
-  body[data-t="2"] { --bg:#111; --card:#f7d4d4; --txt:#111; --mute:#5a4a4a; --accent:#111; --ok:#111; --bad:#111; }
+  /* 2 · Swiss rosa: pannelli rosa su nero, pallini agli angoli (PREDEFINITO) */
+  body[data-t="2"] { --bg:#111; --card:#f7d4d4; --txt:#111; --mute:#111; --accent:#111; --ok:#111; --bad:#111;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
   body[data-t="2"] main { gap: 6px; padding-left: 6px; padding-right: 6px; }
-  body[data-t="2"] .top, body[data-t="2"] .center, body[data-t="2"] .controls, body[data-t="2"] .btline {
-    background: #f7d4d4; border-radius: 22px; padding: 14px; position: relative; }
-  body[data-t="2"] .btline { margin-top: 0; color: #111; text-align: center; }
-  body[data-t="2"] .top::before, body[data-t="2"] .center::before, body[data-t="2"] .center::after, body[data-t="2"] .controls::before {
-    content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #111; top: 14px; left: 14px; }
-  body[data-t="2"] .center::after { left: auto; right: 14px; }
-  body[data-t="2"] .clock, body[data-t="2"] .big, body[data-t="2"] .actual, body[data-t="2"] .tile .v { font-family: "Courier New", ui-monospace, monospace; font-weight: 400; }
-  body[data-t="2"] .label, body[data-t="2"] .erg { font-family: "Courier New", ui-monospace, monospace; }
+  body[data-t="2"] .top, body[data-t="2"] .center, body[data-t="2"] .controls, body[data-t="2"] .btline, body[data-t="2"] .tile {
+    background: #f7d4d4; border-radius: 22px; position: relative; }
+  body[data-t="2"] .top { padding: 14px 14px 14px 18px; }
+  body[data-t="2"] .center { padding: 34px 14px 22px; gap: 4px; }
+  body[data-t="2"] .controls { padding: 18px; }
+  body[data-t="2"] .btline { margin-top: 0; padding: 10px; text-align: center; font-size: 14px; color: #111; }
+  /* pallini */
+  body[data-t="2"] .center::before, body[data-t="2"] .center::after, body[data-t="2"] .controls::before, body[data-t="2"] .controls::after,
+  body[data-t="2"] .tile::before, body[data-t="2"] .tile::after {
+    content: ""; position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #111; top: 13px; left: 13px; }
+  body[data-t="2"] .center::after, body[data-t="2"] .controls::after, body[data-t="2"] .tile::after { left: auto; right: 13px; }
+  /* tipografia: grotesk regolare, numeri grandi e leggeri, mono solo per il tempo */
+  body[data-t="2"] .clock { font-family: "Courier New", ui-monospace, monospace; font-weight: 400; font-size: 46px; letter-spacing: -.02em; }
+  body[data-t="2"] .top .label { font-size: 12px; }
+  body[data-t="2"] .label { text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 400; color: #111; }
+  body[data-t="2"] .big, body[data-t="2"] .actual { font-weight: 400; letter-spacing: -.045em; font-size: 92px; color: #111; }
+  body[data-t="2"] .center .label + .actual, body[data-t="2"] .actual { margin-top: 2px; }
+  body[data-t="2"] .center .label:nth-of-type(2) { margin-top: 14px !important; }
+  body[data-t="2"] .status { color: #111; font-size: 14px; }
+  body[data-t="2"] .erg { font-weight: 400; letter-spacing: 0; font-size: 16px; border-width: 1.5px; padding: 9px 22px; margin-bottom: 16px; }
+  body[data-t="2"] .erg.off { opacity: .45; border-color: #111; color: #111; }
+  body[data-t="2"] .tile { padding: 34px 16px 16px; text-align: center; }
+  body[data-t="2"] .tile .v { font-weight: 400; font-size: 54px; letter-spacing: -.04em; }
+  body[data-t="2"] .tile .l { color: #111; font-size: 14px; }
   body[data-t="2"] .round, body[data-t="2"] .ctl { background: transparent !important; border: 1.5px solid #111; color: #111 !important; }
+  body[data-t="2"] .ctl { width: 88px; height: 88px; }
+  body[data-t="2"] .ctl svg { width: 30px; height: 30px; }
+  body[data-t="2"] .ctl.play, body[data-t="2"] .ctl.pause { background: #111 !important; color: #f7d4d4 !important; }
   body[data-t="2"] .bt.ok { background: #111 !important; color: #f7d4d4 !important; }
-  body[data-t="2"] .step .face { fill: #111; } body[data-t="2"] .step .sign { stroke: #f7d4d4; } body[data-t="2"] .step .whisk { stroke: #111; }
-  body[data-t="2"] .tile { border-radius: 22px; } body[data-t="2"] .gear { color: #f7d4d4; }
-  body[data-t="2"] .cheer { background: #111; color: #f7d4d4; border: 2px solid #f7d4d4; font-family: "Courier New", monospace; }
+    
+  body[data-t="2"] .gear { color: #f7d4d4; }
+  body[data-t="2"] .step { width: 96px; height: 96px; }
+  body[data-t="2"] .big { min-width: 0; width: 140px; font-size: 86px; }
+  body[data-t="2"] .actual { font-size: 86px; }
+  body[data-t="2"] .center, body[data-t="2"] .top, body[data-t="2"] .controls, body[data-t="2"] .btline { min-width: 0; overflow: hidden; }
+  body[data-t="2"] main { grid-template-columns: minmax(0, 1fr); }
+  body[data-t="2"] .cheer { background: #111; color: #f7d4d4; border: 1.5px solid #f7d4d4; font-weight: 400; letter-spacing: -.02em; font-size: 28px; box-shadow: none; }
+  body[data-t="2"] .msg { background: #f7d4d4; color: #111; }
+  body[data-t="2"] .msg button { background: #111; color: #f7d4d4; border-radius: 999px; font-weight: 400; }
+  body[data-t="2"] .msg button.sec { background: transparent; color: #111; border: 1.5px solid #111; }
 
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
@@ -111,7 +140,7 @@
   body[data-t="3"] .ctl.stop { background: #d6d6d3 !important; color: #151515 !important; }
   body[data-t="3"] .tile { border-radius: 8px; background: #f2f2f0; } body[data-t="3"] .tile .v { font-weight: 300; }
   body[data-t="3"] .hr .v { color: #e0483e; }
-  body[data-t="3"] .step .face { fill: #f2f2f0; } body[data-t="3"] .step .whisk { stroke: #b5b5b2; }
+   
   body[data-t="3"] .round { background: #f2f2f0; } body[data-t="3"] .bt.ok { background: #151515; }
   body[data-t="3"] .cheer { background: #151515; color: #e6e6e4; border-radius: 999px; }
 
@@ -125,7 +154,7 @@
   body[data-t="4"] .tile .l::before { content: ""; }
   body[data-t="4"] .ctl { background: #111 !important; color: #cfdcdb !important; }
   body[data-t="4"] .round { background: #c3d1d0; } body[data-t="4"] .bt.ok { background: #111; }
-  body[data-t="4"] .step .face { fill: #b6c6c5; } body[data-t="4"] .step .whisk { stroke: #8a9a99; }
+   
   body[data-t="4"] .cheer { background: #111; color: #cfdcdb; }
 
   /* 5 · Soft bianco: card crema, corsivo leggero, pillola nera */
@@ -140,7 +169,7 @@
   body[data-t="5"] .label { font-size: 13px; }
   body[data-t="5"] .ctl { background: #1d1d1d !important; color: #fff !important; }
   body[data-t="5"] .round { background: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.07); } body[data-t="5"] .bt.ok { background: #1d1d1d; }
-  body[data-t="5"] .step .face { fill: #fff; } body[data-t="5"] .step .whisk { stroke: #cfcfc8; }
+   
   body[data-t="5"] .hr .v { color: #d2b500; }
   body[data-t="5"] .cheer { background: #1d1d1d; color: #fff; border-radius: 999px; font-style: italic; }
 
@@ -156,7 +185,7 @@
   body[data-t="6"] .hr .v { color: #e0483e; }
   body[data-t="6"] .ctl { background: #111 !important; color: #fff !important; }
   body[data-t="6"] .round { background: #fff; } body[data-t="6"] .bt.ok { background: #111; }
-  body[data-t="6"] .step .face { fill: #ecece8; } body[data-t="6"] .step .whisk { stroke: #c4c4be; }
+   
   body[data-t="6"] .cheer { background: #111; color: #c8ff9a; border-radius: 999px; }
   body[data-t="6"] .controls, body[data-t="6"] .bottom { position: relative; z-index: 1; }
 
@@ -180,11 +209,9 @@
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
     <div class="label">Watt impostati</div>
     <div class="target" id="targetBox">
-      <button class="step" id="minus" aria-label="Meno"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
-<path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64"/></svg></button>
+      <button class="step" id="minus" aria-label="Meno"><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="48" r="46"/><g class="line"><path d="M22 34 L33 15 L42 27 Q50 25.5 58 27 L67 15 L77 34"/><path d="M3 47 L22 50 M7 59 L22 57 M97 47 L78 50 M93 59 L78 57"/><path d="M25 70 Q50 88 75 69"/><path d="M41 51 H59"/></g></svg></button>
       <div class="big" id="target">50</div>
-      <button class="step" id="plus" aria-label="Più"><svg viewBox="0 0 100 100"><path class="face" d="M18 40 L14 8 L40 26 Q50 23 60 26 L86 8 L82 40 Q92 56 86 72 Q76 94 50 94 Q24 94 14 72 Q8 56 18 40 Z"/>
-<path class="whisk" d="M6 60 L24 63 M6 72 L24 69 M94 60 L76 63 M94 72 L76 69"/><path class="sign" d="M36 62 H64 M50 48 V76"/></svg></button>
+      <button class="step" id="plus" aria-label="Più"><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="48" r="46"/><g class="line"><path d="M22 34 L33 15 L42 27 Q50 25.5 58 27 L67 15 L77 34"/><path d="M3 47 L22 50 M7 59 L22 57 M97 47 L78 50 M93 59 L78 57"/><path d="M25 70 Q50 88 75 69"/><path d="M41 51 H59 M50 42 V60"/></g></svg></button>
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
@@ -296,7 +323,7 @@ if (typeof document !== 'undefined') (function () {
   // tema grafico: ?tema=N lo imposta e lo ricorda (?tema=0 = originale scuro)
   const qT = new URLSearchParams(location.search).get('tema');
   if (qT !== null) localStorage.setItem('tema', qT);
-  const tema = localStorage.getItem('tema'); if (tema && tema !== '0') document.body.dataset.t = tema;
+  const tema = localStorage.getItem('tema') || '2'; if (tema !== '0') document.body.dataset.t = tema;
   const ui = { play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
