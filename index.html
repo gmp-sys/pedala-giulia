@@ -295,6 +295,27 @@
   body[data-t="2"] .controls::before, body[data-t="2"] .controls::after, body[data-t="2"] .tamapanel::before, body[data-t="2"] .tamapanel::after { display: none !important; }
   body[data-t="2"] .tile { padding: 18px 16px !important; }
   body[data-t="2"] .tamapanel { padding: 10px 6px 8px !important; }
+
+  /* bordi sottili e raggi piccoli come la reference */
+  body[data-t="2"] main { gap: 4px !important; padding: 4px !important; }
+  body[data-t="2"] .bottom { gap: 4px !important; grid-template-columns: 1fr 64px 1fr !important; }
+  body[data-t="2"] .target { column-gap: 4px !important; gap: 0 4px !important; }
+  body[data-t="2"] .top, body[data-t="2"] .center, body[data-t="2"] .tile, body[data-t="2"] .tamapanel { border-radius: 12px !important; }
+  body[data-t="2"] .tamapanel .tama { border-radius: 0; }
+  body[data-t="2"] .top { padding: 10px 14px !important; }
+  body[data-t="2"] .btline { padding: 2px 14px !important; }
+  body[data-t="2"] .center { padding-top: 16px !important; padding-bottom: 16px !important; gap: 2px; }
+  body[data-t="2"] .target { margin-bottom: 10px !important; }
+  body[data-t="2"] .actual { margin-bottom: 0 !important; }
+  body[data-t="2"] .tile { padding: 10px 12px !important; flex-direction: column-reverse; justify-content: center !important; gap: 2px; }
+  body[data-t="2"] .tile .l { font-size: 13px !important; }
+  body[data-t="2"] .tile .v { font-size: 36px !important; line-height: 1.05; }
+  body[data-t="2"] .tile, body[data-t="2"] .tile .l, body[data-t="2"] .tile .v { font-family: inherit; }
+  body[data-t="2"] .tile .l { line-height: 1.2 !important; margin: 0 !important; }
+  body[data-t="2"] .tile .v { margin: 0 !important; }
+  body[data-t="2"] .tamapanel { min-height: 190px; padding: 6px 4px 4px !important; }
+  body[data-t="2"] .tamapanel .tama { min-height: 0 !important; }
+  @media (max-height: 760px) { body[data-t="2"] .target .big, body[data-t="2"] .actual { font-size: 56px !important; } }
   /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
@@ -397,13 +418,13 @@
   </div>
 
   <div class="bottom">
-    <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l" id="hrLabel">♥ tocca per collegare la fascia</div></button>
+    <button class="tile hr" id="hrTile"><div class="v" id="hr">–</div><div class="l" id="hrLabel">cuore</div></button>
   <div class="controls">
       <button class="ctl play" id="play" aria-label="Avvia"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
       <button class="ctl pause" id="pause" aria-label="Pausa" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
       <button class="ctl stop" id="stop" aria-label="Stop" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
     </div>
-    <div class="tile"><div class="v" id="cad">–</div><div class="l">cadenza rpm</div></div>
+    <div class="tile"><div class="v" id="cad">–</div><div class="l">cadenza</div></div>
   </div>
 
   <div class="tamapanel"><div class="tama" id="tama"><canvas id="tamaCv"></canvas></div></div>
@@ -633,7 +654,7 @@ if (typeof document !== 'undefined') (function () {
     document.getElementById('btName').textContent =
       st.trainer ? st.trainerName : (st.btBusy ? 'cerco…' : 'rullo non collegato');
     document.getElementById('btHr').style.display = st.hrLive != null ? 'inline' : 'none';
-    document.getElementById('hrLabel').textContent = st.hrLive != null ? '♥ battiti' : '♥ tocca per collegare la fascia';
+    document.getElementById('hrLabel').textContent = 'cuore';
   }
 
   function onData(r) {
