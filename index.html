@@ -76,6 +76,29 @@
     opacity: 0; transform: translateY(-12px) scale(.96); transition: opacity .35s, transform .35s; pointer-events: none; }
   .cheer.show { opacity: 1; transform: none; }
   .ticker { display: none; }
+  .topbtns { display: flex; gap: 8px; }
+  .ergb { display: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; width: 100%; }
+  .cell { min-width: 0; }
+  .c-steps { display: flex; align-items: flex-end; justify-content: flex-end; }
+  .c-set.dim { opacity: .3; }
+  .tama { position: relative; height: 100%; min-height: 120px; background: #fff; border: 1.5px solid #111; border-radius: 18px; overflow: hidden; color: #111; }
+  .tama-msg { padding: 10px 12px; font-family: "Courier New", ui-monospace, monospace; font-size: 14px; line-height: 1.2; text-transform: uppercase; min-height: 2.4em; }
+  .tama-msg::after { content: "▌"; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .tama-walk { position: absolute; bottom: 6px; left: 6px; width: 48px; height: 48px; animation: wander 14s ease-in-out infinite alternate; }
+  .tama-cat { display: block; width: 48px; height: 48px; background: #111; -webkit-mask: var(--cat) center / contain no-repeat; mask: var(--cat) center / contain no-repeat;
+    animation: bob .8s steps(2) infinite; }
+  .tama-heart { position: absolute; top: -18px; left: 16px; font-size: 16px; opacity: 0; }
+  @keyframes wander { 0%, 10% { left: 6px; } 45%, 55% { left: calc(50% - 24px); } 90%, 100% { left: calc(100% - 54px); } }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  @keyframes jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } }
+  @keyframes heart { 0% { opacity: 0; transform: translateY(6px); } 30%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+  .tama canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .tama.happy .tama-cat { animation: jump .45s ease-out 5; }
+  .tama.happy .tama-walk { animation-play-state: paused; }
+  .tama.love .tama-heart { animation: heart 2.4s ease forwards; }
+
   @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   /* ================= TEMI (scegli con ?tema=1..6) ================= */
   /* 1 · Hello: carta chiara, grotesk grande, card color terra */
@@ -231,6 +254,35 @@
     body[data-t="2"] .ctl { width: 50px; height: 50px; }
   }
 
+
+  /* ===== griglia 2x2 + tamagotchi ===== */
+  body[data-t="2"] .ergb { display: grid; width: 42px; height: 42px; }
+  body[data-t="2"] .ergb svg { width: 20px; height: 20px; }
+  body[data-t="2"] .ergb .lk-off { display: none; }
+  body[data-t="2"] .ergb.off .lk-on { display: none; } body[data-t="2"] .ergb.off .lk-off { display: block; }
+  body[data-t="2"] .ergb:not(.off) { background: #111 !important; color: #e6ffe6 !important; }
+  body[data-t="2"] .erg { display: none; }
+  body[data-t="2"] .center { padding: 44px var(--m) 18px !important; }
+  body[data-t="2"] .grid2 { flex: 1; grid-template-rows: auto 1fr; gap: 24px 12px; }
+  body[data-t="2"] .c-set .big { text-align: left; width: auto; font-size: 72px; }
+  body[data-t="2"] .actual { margin: 0 !important; font-size: 72px; }
+  body[data-t="2"] .c-steps { margin: 0 !important; gap: 0; align-self: end; }
+  body[data-t="2"] .c-steps .step { width: 72px; height: 72px; }
+  body[data-t="2"] .c-tama { align-self: end; }
+  .tama { height: auto !important; min-height: 0 !important; aspect-ratio: 128 / 120; }
+  body[data-t="2"] .target .big { order: 0; }
+  @media (max-height: 760px) {
+    body[data-t="2"] .c-set .big, body[data-t="2"] .actual { font-size: 60px; }
+    body[data-t="2"] .c-steps .step { width: 62px; height: 62px; }
+    body[data-t="2"] .tama { min-height: 100px; }
+  }
+  @media (max-height: 700px) {
+    body[data-t="2"] .c-set .big, body[data-t="2"] .actual { font-size: 50px; }
+    body[data-t="2"] .c-steps .step { width: 54px; height: 54px; }
+    body[data-t="2"] .grid2 { gap: 14px 10px; }
+    body[data-t="2"] .tama-msg { font-size: 12px; }
+  }
+
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
   body[data-t="3"] .clock { font-size: 64px; font-weight: 300; }
@@ -298,9 +350,15 @@
   <div class="top">
     <div class="spacer" style="width:64px"></div>
     <div class="clockbox" style="text-align:center"><div class="clock" id="clock">0:00</div><div class="label" style="font-size:12px">tempo da play</div></div>
+    <div class="topbtns">
+    <button id="ergBtn" class="round ergb" aria-label="Watt fissi">
+      <svg class="lk-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <svg class="lk-off" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.8"/></svg>
+    </button>
     <button id="bt" class="round bt" aria-label="Bluetooth">
       <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
     </button>
+    </div>
   </div>
 
   <div class="btline"><span id="btName">rullo non collegato</span><span id="btHr" style="display:none"> · ♥ fascia</span></div>
@@ -308,15 +366,15 @@
   <div class="center">
     <div class="status" id="status">Premi ▶︎ per iniziare</div>
     <button class="erg" id="erg">WATT FISSI ACCESO</button>
-    <div class="label">Watt impostati</div>
-    <div class="target" id="targetBox">
-      <button class="step" id="minus" aria-label="Meno"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/></g></svg></button>
-      <div class="big" id="target">50</div>
-      <button class="step" id="plus" aria-label="Più"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/><path d="M49.6 43.5 Q50.6 54 49.2 65.5"/></g></svg></button>
+    <div class="grid2">
+      <div class="cell c-set" id="cSet"><div class="label">Watt impostati</div><div class="big" id="target">50</div></div>
+      <div class="cell c-steps target" id="targetBox">
+        <button class="step" id="minus" aria-label="Meno"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/></g></svg></button>
+        <button class="step" id="plus" aria-label="Più"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/><path d="M49.6 43.5 Q50.6 54 49.2 65.5"/></g></svg></button>
+      </div>
+      <div class="cell c-act"><div class="label">Watt effettivi</div><div class="actual"><span id="actual">–</span></div></div>
+      <div class="cell c-tama"><div class="tama" id="tama"><canvas id="tamaCv"></canvas><div class="tama-msg" id="tamaMsg" hidden></div></div></div>
     </div>
-    <div class="label" style="margin-top:22px">Watt effettivi</div>
-    <div class="actual"><span id="actual">–</span></div>
-    <div class="ticker" id="ticker"><span class="idle" id="tickerIdle">Premi ▶︎ per iniziare</span><span id="tickerText"></span></div>
   </div>
 
   <div class="controls">
@@ -426,7 +484,7 @@ if (typeof document !== 'undefined') (function () {
   const qT = new URLSearchParams(location.search).get('tema');
   if (qT !== null) localStorage.setItem('tema', qT);
   const tema = localStorage.getItem('tema') || '2'; if (tema !== '0') document.body.dataset.t = tema;
-  const ui = { play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
+  const ui = { ergBtn: $('ergBtn'), cSet: $('cSet'), tama: $('tama'), tamaMsg: $('tamaMsg'), play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
     on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: START_W,
@@ -443,11 +501,14 @@ if (typeof document !== 'undefined') (function () {
     ui.erg.textContent = st.erg ? 'WATT FISSI ACCESO' : 'WATT FISSI SPENTO';
     ui.erg.classList.toggle('off', !st.erg);
     ui.targetBox.classList.toggle('dim', !st.erg);
+    ui.cSet.classList.toggle('dim', !st.erg);
+    ui.ergBtn.classList.toggle('off', !st.erg);
+    ui.ergBtn.setAttribute('aria-label', st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti');
     ui.minus.disabled = ui.plus.disabled = !st.erg;
   }
   function status(t) {
     ui.status.textContent = t;
-    const idle = document.getElementById('tickerIdle'); if (idle) idle.textContent = t;
+    st.statusText = t; if (!st.cheering) tamaType(t);
   }
   function message(html, buttons) {
     ui.msg.innerHTML = '';
@@ -578,26 +639,85 @@ if (typeof document !== 'undefined') (function () {
   function cheer(text) {
     const el = document.getElementById('cheer');
     el.textContent = text; el.classList.add('show');
-    const tk = document.getElementById('tickerText');
-    tickerRun(text);
+    st.cheering = true; tamaType(text); tamaMood('happy', 2400); tamaMood('love', 2400);
+    clearTimeout(st.cheerBack); st.cheerBack = setTimeout(() => { st.cheering = false; tamaType(st.statusText || ''); }, 9000);
     if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
     clearTimeout(cheerTimer); cheerTimer = setTimeout(() => el.classList.remove('show'), 5000);
   }
   // striscia bianca: testo + gattino che passa (text vuoto = passa solo il gattino)
-  function tickerRun(text) {
-    const tk = document.getElementById('tickerText');
-    tk.classList.remove('run'); tk.textContent = text || '';
-    const c = document.createElement('i'); c.className = 'tcat'; tk.appendChild(c);
-    void tk.offsetWidth; tk.classList.add('run');
-    tk.onanimationend = () => { tk.classList.remove('run'); tk.textContent = ''; };
+  // ===== tamagotchi in pixel art (canvas a bassa risoluzione, ingrandito a pixel netti) =====
+  const FONT = (() => {
+    const g = {
+      A:'0E11111F111111',B:'1E11111E11111E',C:'0E11101010110E',D:'1E11111111111E',E:'1F10101E10101F',F:'1F10101E101010',
+      G:'0E11101711110F',H:'1111111F111111',I:'0E04040404040E',J:'07020202021 20C'.replace(' ',''),K:'11121418141211',L:'1010101010101F',
+      M:'111B1515111111',N:'11111915131111',O:'0E11111111110E',P:'1E11111E101010',Q:'0E11111115120D',R:'1E11111E141211',
+      S:'0F10100E01011E',T:'1F040404040404',U:'1111111111110E',V:'11111111110A04',W:'1111111515150A',X:'11110A040A1111',
+      Y:'1111110A040404',Z:'1F01020408101F','0':'0E11131519110E','1':'040C040404040E','2':'0E11010204081F','3':'1F02040201110E',
+      '4':'02060A121F0202','5':'1F101E0101110E','6':'0608101E11110E','7':'1F010204080808','8':'0E11110E11110E','9':'0E11110F01020C',
+      '!':'04040404040004',',':'000000000C0408','.':'00000000000C0C',':':'000C0C000C0C00',"'":'04040800000000','-':'0000001F000000',
+      '?':'0E110102040004','♥':'000A1F1F0E0400','▶':'080C0E0F0E0C08','/':'01010204081010',' ':'00000000000000','+':'0004041F040400'
+    };
+    const out = {}; for (const k in g) { const h = g[k]; out[k] = []; for (let i = 0; i < 7; i++) out[k].push(parseInt(h.substr(i * 2, 2), 16)); }
+    return out;
+  })();
+  function normText(t) {
+    return (t || '').toUpperCase().replace(/[\uFE0E\uFE0F]/g, '').replace(/❤|💪|🎉/g, '♥')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/…/g, '...');
   }
+  const tv = { text: '', shown: 0, x: 8, dir: 1, frame: 0, pause: 0, happy: 0, love: 0, sprite: null, W: 128, H: 96 };
+  (function loadSprite() {
+    const src = getComputedStyle(document.documentElement).getPropertyValue('--cat').trim().replace(/^url\((.*)\)$/, '$1').replace(/^"|"$/g, '');
+    const img = new Image(); img.onload = () => {
+      const N = 40, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+      x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; const px = [];
+      let minY = N, maxY = 0; for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) if (d[(y * N + i) * 4 + 3] > 55) { px.push([i, y]); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+      tv.sprite = { px: px.map(([i, y]) => [i, y - minY]), w: N, h: maxY - minY + 1 };
+    }; img.src = src;
+  })();
+  function tamaType(text) { tv.text = normText(text); tv.shown = 0; }
+  function tamaMood(cls, ms) { if (cls === 'happy') tv.happy = Math.round(ms / 100); if (cls === 'love') tv.love = Math.round(ms / 100); }
+  function wrap(t, maxC) {
+    const words = t.split(' '), lines = []; let cur = '';
+    for (const w of words) { if ((cur + (cur ? ' ' : '') + w).length > maxC && cur) { lines.push(cur); cur = w; } else cur += (cur ? ' ' : '') + w; }
+    if (cur) lines.push(cur); return lines;
+  }
+  function tamaDraw() {
+    const cv = document.getElementById('tamaCv'); if (!cv) return;
+    const W = 128, H = 120;
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    // trama LCD leggerissima
+    g.fillStyle = '#f2f2f2'; for (let y = 1; y < H; y += 2) for (let x = (y >> 1) % 2; x < W; x += 2) g.fillRect(x, y, 1, 1);
+    g.fillStyle = '#111';
+    // testo pixel 5x7 con cursore
+    tv.frame++;
+    if (tv.shown < tv.text.length && tv.frame % 1 === 0) tv.shown++;
+    const lines = wrap(tv.text.slice(0, tv.shown), Math.floor((W - 8) / 6));
+    lines.slice(0, 4).forEach((ln, li) => { for (let ci = 0; ci < ln.length; ci++) { const gl = FONT[ln[ci]] || FONT['?'];
+      for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(4 + ci * 6 + rx, 4 + li * 9 + ry, 1, 1); } });
+    if ((tv.frame >> 2) % 2 === 0) { const li = Math.max(0, Math.min(3, lines.length - 1)), ln = lines[li] || '';
+      g.fillRect(4 + ln.length * 6, 4 + li * 9, 5, 7); }
+    // terreno
+    for (let x = 0; x < W; x += 3) g.fillRect(x, H - 4, 2, 1);
+    // gattino
+    const sp = tv.sprite; if (!sp) return;
+    if (tv.happy <= 0) {
+      if (tv.pause > 0) tv.pause--; else { tv.x += tv.dir; if (tv.x < 4 || tv.x > W - sp.w - 4) { tv.dir *= -1; tv.pause = 12 + (Math.random() * 30 | 0); } else if (Math.random() < .01) tv.pause = 10 + (Math.random() * 25 | 0); }
+    }
+    let y = H - 5 - sp.h; if (tv.pause <= 0 && tv.happy <= 0 && (tv.frame >> 1) % 2) y -= 1;
+    if (tv.happy > 0) { const ph = tv.happy % 6; y -= [0, 4, 7, 8, 7, 4][ph]; tv.happy--; }
+    const x0 = Math.round(tv.x); for (const [px, py] of sp.px) g.fillRect(x0 + px, y + py, 1, 1);
+    if (tv.love > 0) { const gl = FONT['♥'], hy = y - 9 - ((24 - tv.love) >> 3);
+      if (tv.love % 4 < 3) for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(x0 + sp.w / 2 - 3 + rx, hy + ry, 1, 1); tv.love--; }
+  }
+  setInterval(tamaDraw, 100);
   function randomCheer() {
     let i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === lastCheer && CHEERS.length > 1);
     lastCheer = i; cheer(CHEERS[i]);
   }
   function nextCheerAt(t) { return t + 480 + Math.floor(Math.random() * 241); } // tra 8 e 12 minuti
   function cheerTick(t) {
-    if (t >= (st.nextCat || 0) && t > 60) { if (!document.querySelector('#tickerText.run')) tickerRun(''); st.nextCat = t + 180 + Math.floor(Math.random() * 180); }
+    if (t >= (st.nextCat || 0) && t > 60) { if (!st.cheering) tamaMood('love', 2400); st.nextCat = t + 180 + Math.floor(Math.random() * 180); }
     if (t === 300) cheer('Ottimo, continua così! 💪');
     else if (t > 300 && t >= st.nextCheer) { randomCheer(); st.nextCheer = nextCheerAt(t); }
   }
@@ -708,11 +828,13 @@ if (typeof document !== 'undefined') (function () {
   ui.play.addEventListener('click', play);
   ui.pause.addEventListener('click', pause);
   ui.stop.addEventListener('click', stop);
-  ui.erg.addEventListener('click', () => {
+  function toggleErg() {
     st.erg = !st.erg; localStorage.setItem('erg', st.erg ? '1' : '0');
     if (navigator.vibrate) navigator.vibrate(15);
     render(); sendTarget();
-  });
+  }
+  ui.erg.addEventListener('click', toggleErg);
+  ui.ergBtn.addEventListener('click', () => { toggleErg(); if (!st.cheering) tamaType(st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti: usa il cambio'); clearTimeout(st.ergMsg); st.ergMsg = setTimeout(() => { if (!st.cheering) tamaType(st.statusText || ''); }, 4000); });
   ui.minus.addEventListener('click', () => change(-STEP));
   ui.plus.addEventListener('click', () => change(STEP));
   $('hrTile').addEventListener('click', connectHr);
@@ -739,7 +861,7 @@ if (typeof document !== 'undefined') (function () {
       ]);
     }
   } catch (e) {}
-  render(); renderBt(); autoConnect();
+  render(); renderBt(); status(ui.status.textContent); autoConnect();
 })();
 </script>
 </body>
