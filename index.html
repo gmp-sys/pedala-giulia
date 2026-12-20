@@ -592,6 +592,7 @@ if (typeof document !== 'undefined') (function () {
     st.target = Math.min(MAX_W, Math.max(MIN_W, st.target + d));
     if (navigator.vibrate) navigator.vibrate(10);
     render(); sendTarget();
+    clearTimeout(st.logW); st.logW = setTimeout(() => logEv('watt ' + st.target), 2500);
   }
 
   function errInfo(e) {
@@ -689,17 +690,17 @@ if (typeof document !== 'undefined') (function () {
   function onDisconnect() {
     const dev = st.trainer || st.lastDev; st.trainer = null; renderBt();
     if (!dev || st.reconnecting) return;
-    st.lastDev = dev; st.reconnecting = true;
+    st.lastDev = dev; st.reconnecting = true; logEv('rullo scollegato');
     if (st.on) status('Rullo scollegato, riprovo…');
     let tries = 0;
     const attempt = async () => {
       if (st.trainer) { st.reconnecting = false; return; }
       tries++;
-      try { try { dev.gatt.disconnect(); } catch (e) {} await new Promise(r => setTimeout(r, 800)); await setupTrainer(dev); st.reconnecting = false; if (st.on) status(''); }
+      try { try { dev.gatt.disconnect(); } catch (e) {} await new Promise(r => setTimeout(r, 800)); await setupTrainer(dev); st.reconnecting = false; logEv('riconnesso al tentativo ' + tries); if (st.on) status(''); }
       catch (e) {
         console.log('riconnessione', tries, e);
         if (tries < 20) setTimeout(attempt, 3000);
-        else { st.reconnecting = false; status("Rullo scollegato: tocca l'icona Bluetooth"); }
+        else { st.reconnecting = false; logEv('riconnessione fallita: ' + errInfo(e)); status("Rullo scollegato: tocca l'icona Bluetooth"); }
       }
     };
     setTimeout(attempt, 1000);
@@ -707,14 +708,14 @@ if (typeof document !== 'undefined') (function () {
   // sorveglianza: se il rullo smette di mandare dati per 8 s mentre pedala, lo ricolleghiamo
   setInterval(() => {
     if (!st.trainer || !st.on || st.paused || st.reconnecting) return;
-    if (Date.now() - (st.live.at || 0) > 8000) { console.log('nessun dato: ricollego'); st.lastDev = st.trainer; onDisconnect(); }
+    if (Date.now() - (st.live.at || 0) > 8000) { console.log('nessun dato: ricollego'); logEv('nessun dato da 8 s'); st.lastDev = st.trainer; onDisconnect(); }
   }, 2000);
   // anti-blocco ERG: se la cadenza crolla sotto 40 con i watt fissi, tolgo la resistenza finché non riparte
   setInterval(() => {
     if (!st.trainer || !st.on || st.paused || !st.erg) { if (st.antiStall) { st.antiStall = false; sendTarget(); } return; }
     const fresh = Date.now() - (st.live.at || 0) < 4000, cad = fresh ? (st.live.cadence || 0) : 0;
-    if (!st.antiStall && cad > 0 && cad < 40) { st.lowCadT = (st.lowCadT || 0) + 1; if (st.lowCadT >= 3) { st.antiStall = true; sendTarget(); if (!st.cheering) tamaType('Gambe dure? Tolgo un attimo la resistenza'); } }
-    else if (st.antiStall && cad >= 55) { st.antiStall = false; st.lowCadT = 0; sendTarget(); if (!st.cheering) tamaType(st.statusText || ''); }
+    if (!st.antiStall && cad > 0 && cad < 40) { st.lowCadT = (st.lowCadT || 0) + 1; if (st.lowCadT >= 3) { st.antiStall = true; sendTarget(); logEv('anti-blocco ON (cadenza ' + Math.round(cad) + ')'); if (!st.cheering) tamaType('Gambe dure? Tolgo un attimo la resistenza'); } }
+    else if (st.antiStall && cad >= 55) { logEv('anti-blocco OFF'); st.antiStall = false; st.lowCadT = 0; sendTarget(); if (!st.cheering) tamaType(st.statusText || ''); }
     else if (cad >= 40) st.lowCadT = 0;
   }, 1000);
 
@@ -878,11 +879,11 @@ if (typeof document !== 'undefined') (function () {
     const cad = fresh ? (st.live.cadence || 0) : 0;
     if (cad >= 20 && cad < CAD_MIN) { st.lowSec = (st.lowSec || 0) + 1; st.okSec = 0; } else { st.lowSec = 0; if (cad >= CAD_MIN) st.okSec = (st.okSec || 0) + 1; }
     if (!st.cadWarn && st.lowSec >= 8 && !st.cheering) {
-      st.cadWarn = true; clearTimeout(st.cadBack); tamaType('Aumenta la cadenza!'); if (navigator.vibrate) navigator.vibrate(40);
+      st.cadWarn = true; logEv('avviso cadenza bassa (' + Math.round(cad) + ')'); clearTimeout(st.cadBack); tamaType('Aumenta la cadenza!'); if (navigator.vibrate) navigator.vibrate(40);
     } else if (st.cadWarn && st.lowSec > 8 && st.lowSec % 40 === 0 && !st.cheering) {
       tamaType('Aumenta la cadenza!'); // lo ricorda ogni 40 secondi
     } else if (st.cadWarn && st.okSec >= 2) {
-      st.cadWarn = false; heartShower(18); tamaMood('happy', 2400); tamaType('Brava! Cadenza perfetta ♥');
+      st.cadWarn = false; logEv('cadenza ok (' + Math.round(cad) + ')'); heartShower(18); tamaMood('happy', 2400); tamaType('Brava! Cadenza perfetta ♥');
       clearTimeout(st.cadBack); st.cadBack = setTimeout(() => { if (!st.cheering && !st.cadWarn) tamaType(st.statusText || ''); }, 6000);
     }
   }
@@ -906,6 +907,22 @@ if (typeof document !== 'undefined') (function () {
     if (t % 15 === 0) saveDraft();
     cheerTick(t);
   }
+  // diario dell'app: eventi importanti dell'uscita, finiscono nella descrizione su Intervals
+  const APP_V = '20-12-2026c';
+  function logEv(m) {
+    const t = st.on ? fmtTime(Math.floor(elapsed() / 1000)) : '-';
+    st.log = (st.log || []).concat([t + ' ' + m]).slice(-250);
+    try { localStorage.setItem('pedalaLog', JSON.stringify(st.log)); } catch (e) {}
+  }
+  function rideSummary() {
+    const s = st.samples.filter(x => x.power != null); if (!s.length) return 'nessun dato';
+    const avg = k => Math.round(s.reduce((a, x) => a + (x[k] || 0), 0) / s.length);
+    const pedal = s.filter(x => (x.cadence || 0) >= 20), low = pedal.filter(x => x.cadence < 75).length;
+    const hr = s.filter(x => x.hr); 
+    return 'durata ' + fmtTime(s.length) + ', media ' + avg('power') + ' W, cadenza media ' + avg('cadence') +
+      (pedal.length ? ', sotto 75 rpm ' + Math.round(100 * low / pedal.length) + '% del tempo' : '') +
+      (hr.length ? ', cuore medio ' + Math.round(hr.reduce((a, x) => a + x.hr, 0) / hr.length) : '');
+  }
   function saveDraft() {
     try { localStorage.setItem('draft', JSON.stringify({ start: st.start, samples: st.samples })); } catch (e) {}
   }
@@ -918,26 +935,29 @@ if (typeof document !== 'undefined') (function () {
       ui.play.classList.remove('busy');
       status("Hai preso l'acqua? Acceso il ventilatore? Quando sei pronta premi play!");
       if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
+      logEv('errore collegamento: ' + errInfo(e));
       return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + errInfo(e) + ')');
     }
     ui.play.classList.remove('busy');
+    st.log = []; 
     st.target = START_W; // ogni uscita parte da 50 W
     st.on = true; st.paused = false; st.start = st.runStart = Date.now(); st.acc = 0; st.samples = [];
     clearInterval(st.timer); st.timer = setInterval(tick, 1000);
     try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
     st.nextCheer = nextCheerAt(300); st.nextCat = 150;
     status(''); render(); sendTarget();
+    logEv('play · app ' + APP_V + ' · ' + (st.trainerName || 'rullo') + ' (' + st.mode + ') · schermo ' + innerWidth + 'x' + innerHeight + ' · fascia ' + (st.hrLive != null ? 'sì' : 'no'));
     cheer('Brava Pizzi, sono fiero di te! ❤️');
   }
   async function pause() {
     st.acc = elapsed(); st.paused = true; saveDraft();
     try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x02])); } catch (e) {}
-    status('In pausa'); render();
+    status('In pausa'); render(); logEv('pausa');
   }
   async function resume() {
     st.runStart = Date.now(); st.paused = false;
     try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x07])); } catch (e) {}
-    status(''); render(); sendTarget();
+    status(''); render(); sendTarget(); logEv('riparte');
   }
   function stop() {
     message('Hai finito?', [
@@ -946,6 +966,7 @@ if (typeof document !== 'undefined') (function () {
     ]);
   }
   async function finish() {
+    logEv('stop · ' + rideSummary());
     st.on = false; st.paused = false; clearInterval(st.timer);
     try { if (st.mode === 'ftms' && st.cp) await st.cp.writeValueWithResponse(new Uint8Array([0x08, 0x01])); } catch (e) {}
     sendTarget(); // il rullo resta collegato per la prossima volta
@@ -956,7 +977,9 @@ if (typeof document !== 'undefined') (function () {
   }
 
   async function deliver(start, samples) {
-    const tcx = buildTcx(samples, start);
+    const logTxt = 'Diario app Pedala\n' + (st.log || []).join('\n');
+    const xmlEsc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const tcx = buildTcx(samples, start).replace('</Lap></Activity>', '</Lap><Notes>' + xmlEsc(logTxt) + '</Notes></Activity>');
     const name = 'Rulli ' + new Date(start).toLocaleDateString('it-IT');
     const key = localStorage.getItem('icuKey');
     if (key) {
@@ -964,9 +987,15 @@ if (typeof document !== 'undefined') (function () {
       try {
         const fd = new FormData();
         fd.append('file', new Blob([tcx], { type: 'application/xml' }), 'rulli.tcx');
+        const desc = logTxt;
+        const auth = { Authorization: 'Basic ' + btoa('API_KEY:' + key) };
         const res = await fetch('https://intervals.icu/api/v1/athlete/0/activities?name=' + encodeURIComponent(name) +
-          '&external_id=pedala-' + start, { method: 'POST', headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key) }, body: fd });
+          '&external_id=pedala-' + start + '&description=' + encodeURIComponent(desc.slice(0, 1800)), { method: 'POST', headers: auth, body: fd });
         if (!res.ok) throw new Error('http ' + res.status);
+        // la descrizione completa va anche aggiornata sull'attività (se il server restituisce l'id)
+        try { const j = await res.json(); const id = j && (j.id || (j.activities && j.activities[0] && j.activities[0].id));
+          if (id) await fetch('https://intervals.icu/api/v1/activity/' + id, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, auth), body: JSON.stringify({ description: desc }) });
+        } catch (e) { console.log('descrizione', e); }
         localStorage.removeItem('draft');
         status('');
         return message('Brava! Allenamento salvato su Intervals.icu 🎉');
@@ -997,7 +1026,7 @@ if (typeof document !== 'undefined') (function () {
   }
 
   ui.play.addEventListener('click', play);
-  ui.ergBtn.addEventListener('click', () => { toggleErg(); if (!st.cheering) tamaType(st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti: usa il cambio'); clearTimeout(st.ergMsg); st.ergMsg = setTimeout(() => { if (!st.cheering) tamaType(st.statusText || ''); }, 4000); });
+  ui.ergBtn.addEventListener('click', () => { toggleErg(); logEv(st.erg ? 'watt fissi ON' : 'watt fissi OFF'); if (!st.cheering) tamaType(st.erg ? 'Watt fissi accesi' : 'Watt fissi spenti: usa il cambio'); clearTimeout(st.ergMsg); st.ergMsg = setTimeout(() => { if (!st.cheering) tamaType(st.statusText || ''); }, 4000); });
   ui.pause.addEventListener('click', pause);
   ui.stop.addEventListener('click', stop);
   ui.erg.addEventListener('click', () => {
