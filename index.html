@@ -125,6 +125,32 @@
   body[data-t="2"] .actual { font-size: 86px; }
   body[data-t="2"] .center, body[data-t="2"] .top, body[data-t="2"] .controls, body[data-t="2"] .btline { min-width: 0; overflow: hidden; }
   body[data-t="2"] main { grid-template-columns: minmax(0, 1fr); }
+  /* respiro: meno pesi, più vuoto */
+  body[data-t="2"] main { display: flex; flex-direction: column; }
+  body[data-t="2"] .center { flex: 1; }
+  body[data-t="2"] .controls { order: 10; padding: 16px; }
+  body[data-t="2"] main > div:last-child { order: 11; }
+  body[data-t="2"] main { gap: 8px; padding-left: 8px; padding-right: 8px; }
+  body[data-t="2"] .top { padding: 12px 14px 12px 18px; }
+  body[data-t="2"] .clock { font-size: 28px; }
+  body[data-t="2"] .top .label { font-size: 11px; }
+  body[data-t="2"] .bt { width: 42px; height: 42px; }
+  body[data-t="2"] .bt svg { width: 20px; height: 20px; }
+  body[data-t="2"] .btline { background: transparent; color: #f7d4d4; font-size: 12px; padding: 0 6px; text-align: right; }
+  body[data-t="2"] .center { padding: 48px 20px 40px; }
+  body[data-t="2"] .erg { font-size: 14px; padding: 7px 18px; margin-bottom: 26px; }
+  body[data-t="2"] .label { font-size: 14px; }
+  body[data-t="2"] .big, body[data-t="2"] .actual { font-size: 66px; }
+  body[data-t="2"] .big { width: 120px; }
+  body[data-t="2"] .step { width: 80px; height: 80px; }
+  body[data-t="2"] .target { gap: 18px; margin-bottom: 26px; }
+  body[data-t="2"] .controls { padding: 26px; }
+  body[data-t="2"] .ctl { width: 60px; height: 60px; border-width: 1.2px; }
+  body[data-t="2"] .ctl svg { width: 20px; height: 20px; }
+  body[data-t="2"] .tile { padding: 38px 16px 20px; }
+  body[data-t="2"] .tile .v { font-size: 38px; }
+  body[data-t="2"] .tile .l { font-size: 12px; }
+
   body[data-t="2"] .cheer { background: #111; color: #f7d4d4; border: 1.5px solid #f7d4d4; font-weight: 400; letter-spacing: -.02em; font-size: 28px; box-shadow: none; }
   body[data-t="2"] .msg { background: #f7d4d4; color: #111; }
   body[data-t="2"] .msg button { background: #111; color: #f7d4d4; border-radius: 999px; font-weight: 400; }
