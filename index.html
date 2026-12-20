@@ -270,6 +270,16 @@
   /* box gattino tutto bianco, senza schermo interno */
   body[data-t="2"] .tamapanel { background: #fff; padding: 30px 6px 8px; }
   body[data-t="2"] .tamapanel .tama { border: 0; border-radius: 0; background: #fff; }
+  body[data-t="2"] .top, body[data-t="2"] .center, body[data-t="2"] .tile { background: #fff !important; }
+  body[data-t="2"] .bottom .ctl.play, body[data-t="2"] .bottom .ctl.pause { background: #fff !important; }
+
+  /* tutto centrato: − watt + al centro, cuore e cadenza centrati */
+  body[data-t="2"] .center { align-items: center !important; text-align: center !important; }
+  body[data-t="2"] .center .label { text-align: center; }
+  body[data-t="2"] .target { justify-content: center !important; align-items: center; gap: 14px !important; width: 100%; }
+  body[data-t="2"] .target .big { order: 0 !important; flex: none !important; width: auto !important; min-width: 2.2ch; text-align: center !important; }
+  body[data-t="2"] .actual { text-align: center !important; }
+  body[data-t="2"] .tile { text-align: center !important; align-items: center; }
   /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
