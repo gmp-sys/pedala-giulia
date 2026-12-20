@@ -579,11 +579,11 @@ if (typeof document !== 'undefined') (function () {
     st.cpQueue = st.cpQueue.then(async () => {
       if (pending == null) return; const w = pending; pending = null;
       try {
-        if (st.mode === 'ftms') {
-          await st.cp.writeValueWithResponse(st.erg ? ftmsTargetPower(w) : ftmsFlat());
-        } else if (st.mode === 'fec') {
-          await st.tx.writeValueWithoutResponse(st.erg ? fecTargetPower(w) : fecFlat());
-        }
+        const ergNow = st.erg && !st.antiStall;
+        const wr = st.mode === 'ftms' ? st.cp.writeValueWithResponse(ergNow ? ftmsTargetPower(w) : ftmsFlat())
+          : st.mode === 'fec' ? st.tx.writeValueWithoutResponse(ergNow ? fecTargetPower(w) : fecFlat()) : null;
+        // se il Bluetooth non risponde entro 3 s non blocchiamo la coda
+        if (wr) await Promise.race([wr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
       } catch (e) { console.log('target', e); }
     });
   }
@@ -627,7 +627,7 @@ if (typeof document !== 'undefined') (function () {
       } catch (e) { lastErr = e; console.log('fec', e); }
     }
     if (!ok) { try { gatt.disconnect(); } catch (e) {} throw lastErr || new Error('nessun servizio'); }
-    st.trainer = dev; st.trainerName = dev.name || 'Rullo';
+    st.lastDev = dev; st.trainer = dev; st.trainerName = dev.name || 'Rullo';
     renderBt(); sendTarget();
     // l'ERG via FE-C va ribadito ogni tanto
     clearInterval(st.keepAlive);
@@ -687,14 +687,36 @@ if (typeof document !== 'undefined') (function () {
   }
 
   function onDisconnect() {
-    const dev = st.trainer; st.trainer = null; renderBt();
-    if (!st.on || !dev) return;
-    status('Rullo scollegato, riprovo…');
-    setTimeout(async () => {
-      try { await setupTrainer(dev); status(''); }
-      catch (e) { status('Rullo scollegato: tocca l\'icona Bluetooth'); }
-    }, 1500);
+    const dev = st.trainer || st.lastDev; st.trainer = null; renderBt();
+    if (!dev || st.reconnecting) return;
+    st.lastDev = dev; st.reconnecting = true;
+    if (st.on) status('Rullo scollegato, riprovo…');
+    let tries = 0;
+    const attempt = async () => {
+      if (st.trainer) { st.reconnecting = false; return; }
+      tries++;
+      try { try { dev.gatt.disconnect(); } catch (e) {} await new Promise(r => setTimeout(r, 800)); await setupTrainer(dev); st.reconnecting = false; if (st.on) status(''); }
+      catch (e) {
+        console.log('riconnessione', tries, e);
+        if (tries < 20) setTimeout(attempt, 3000);
+        else { st.reconnecting = false; status("Rullo scollegato: tocca l'icona Bluetooth"); }
+      }
+    };
+    setTimeout(attempt, 1000);
   }
+  // sorveglianza: se il rullo smette di mandare dati per 8 s mentre pedala, lo ricolleghiamo
+  setInterval(() => {
+    if (!st.trainer || !st.on || st.paused || st.reconnecting) return;
+    if (Date.now() - (st.live.at || 0) > 8000) { console.log('nessun dato: ricollego'); st.lastDev = st.trainer; onDisconnect(); }
+  }, 2000);
+  // anti-blocco ERG: se la cadenza crolla sotto 40 con i watt fissi, tolgo la resistenza finché non riparte
+  setInterval(() => {
+    if (!st.trainer || !st.on || st.paused || !st.erg) { if (st.antiStall) { st.antiStall = false; sendTarget(); } return; }
+    const fresh = Date.now() - (st.live.at || 0) < 4000, cad = fresh ? (st.live.cadence || 0) : 0;
+    if (!st.antiStall && cad > 0 && cad < 40) { st.lowCadT = (st.lowCadT || 0) + 1; if (st.lowCadT >= 3) { st.antiStall = true; sendTarget(); if (!st.cheering) tamaType('Gambe dure? Tolgo un attimo la resistenza'); } }
+    else if (st.antiStall && cad >= 55) { st.antiStall = false; st.lowCadT = 0; sendTarget(); if (!st.cheering) tamaType(st.statusText || ''); }
+    else if (cad >= 40) st.lowCadT = 0;
+  }, 1000);
 
   // --- frasi di incoraggiamento ---
   const CHEERS = ['ALLEZ ALLEZ GIULIA!', 'VIVA TUTTI I CORRIDORI!', 'SEMBRI DEMI VOLLERING!', 'HAI QUELLA GAMBA LÌ!',
