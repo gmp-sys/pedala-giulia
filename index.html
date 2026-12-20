@@ -75,8 +75,6 @@
     opacity: 0; transform: translateY(-12px) scale(.96); transition: opacity .35s, transform .35s; pointer-events: none; }
   .cheer.show { opacity: 1; transform: none; }
   .ticker { display: none; }
-  .ghost, .wheel { display: none; }
-  .drum { display: contents; }
   @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
   /* ================= TEMI (scegli con ?tema=1..6) ================= */
   /* 1 · Hello: carta chiara, grotesk grande, card color terra */
@@ -201,24 +199,6 @@
   body[data-t="2"] .gear { display: block; margin: 0 0 0 var(--m); }
   body[data-t="2"] main > div:last-child { text-align: left !important; }
 
-
-  /* rotella: scorri su = più watt, giù = meno watt */
-  body[data-t="2"] .step { display: none; }
-  body[data-t="2"] .target { touch-action: none; align-items: center; margin-bottom: 16px !important; }
-  body[data-t="2"] .drum { display: flex; flex-direction: column; order: -1; flex: 1; }
-  body[data-t="2"] .ghost { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.03em; color: #111; opacity: .28; height: 29px; }
-  body[data-t="2"] .wheel { display: block; width: 64px; height: 168px; border: 1.5px solid #111; border-radius: 32px; overflow: hidden;
-    background: #fff; position: relative; flex: none; }
-  body[data-t="2"] .ridges { position: absolute; left: 0; right: 0; top: -40px; bottom: -40px;
-    background: repeating-linear-gradient(to bottom, #111 0 2px, transparent 2px 12px);
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
-    mask: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); }
-  body[data-t="2"] .wheel::after { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 3px; margin-top: -1.5px; background: #111; border-radius: 2px; }
-  body[data-t="2"] .target.dim .wheel { opacity: .35; }
-  body[data-t="2"] .drum .big { order: 0; flex: none; font-size: 64px; }
-  body[data-t="2"] .ghost { font-size: 20px; height: 22px; }
-  body[data-t="2"] .wheel { height: 132px; width: 58px; }
-
   /* 3 · Sveglia grigia: neutri chiari, numeri sottili, tasto nero */
   body[data-t="3"] { --bg:#e6e6e4; --card:#d6d6d3; --txt:#151515; --mute:#9a9a97; --accent:#151515; --ok:#151515; --bad:#151515; }
   body[data-t="3"] .clock { font-size: 64px; font-weight: 300; }
@@ -299,9 +279,8 @@
     <div class="label">Watt impostati</div>
     <div class="target" id="targetBox">
       <button class="step" id="minus" aria-label="Meno"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/></g></svg></button>
-      <div class="drum"><div class="ghost" id="tUp"></div><div class="big" id="target">50</div><div class="ghost" id="tDown"></div></div>
+      <div class="big" id="target">50</div>
       <button class="step" id="plus" aria-label="Più"><span class="catimg"></span><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="48"/><g class="line"><path d="M38 54.5 Q50 52.8 62 54.8"/><path d="M49.6 43.5 Q50.6 54 49.2 65.5"/></g></svg></button>
-      <div class="wheel" id="wheel" aria-label="Rotella watt"><div class="ridges" id="ridges"></div></div>
     </div>
     <div class="label" style="margin-top:22px">Watt effettivi</div>
     <div class="actual"><span id="actual">–</span></div>
@@ -415,7 +394,7 @@ if (typeof document !== 'undefined') (function () {
   const qT = new URLSearchParams(location.search).get('tema');
   if (qT !== null) localStorage.setItem('tema', qT);
   const tema = localStorage.getItem('tema') || '2'; if (tema !== '0') document.body.dataset.t = tema;
-  const ui = { tUp: $('tUp'), tDown: $('tDown'), ridges: $('ridges'), play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
+  const ui = { play: $('play'), pause: $('pause'), stop: $('stop'), erg: $('erg'), targetBox: $('targetBox'), clock: $('clock'), status: $('status'), target: $('target'),
     actual: $('actual'), hr: $('hr'), cad: $('cad'), minus: $('minus'), plus: $('plus'), msg: $('msg') };
   const st = {
     on: false, paused: false, acc: 0, runStart: 0, erg: localStorage.getItem('erg') !== '0', target: START_W,
@@ -425,9 +404,6 @@ if (typeof document !== 'undefined') (function () {
 
   function render() {
     ui.target.textContent = st.target;
-    // come un rullo: il valore successivo arriva da sotto quando scorri in su
-    ui.tUp.textContent = st.target - STEP >= MIN_W ? st.target - STEP : '';
-    ui.tDown.textContent = st.target + STEP <= MAX_W ? st.target + STEP : '';
     ui.play.hidden = st.on && !st.paused;
     ui.pause.hidden = !st.on || st.paused;
     ui.stop.hidden = !st.on || !st.paused;
@@ -694,20 +670,6 @@ if (typeof document !== 'undefined') (function () {
     render(); sendTarget();
   });
   ui.minus.addEventListener('click', () => change(-STEP));
-  // rotella: trascina in su/giù sul numero o sulla rotella
-  (function () {
-    const box = ui.targetBox, PX = 22; let y0 = null, acc = 0, roll = 0;
-    box.addEventListener('pointerdown', e => { if (e.target.closest('.step')) return; y0 = e.clientY; acc = 0; box.setPointerCapture(e.pointerId); });
-    box.addEventListener('pointermove', e => {
-      if (y0 === null || !st.erg) return;
-      const dy = e.clientY - y0; y0 = e.clientY; acc += dy; roll += dy;
-      ui.ridges.style.transform = 'translateY(' + (((roll % 12) + 12) % 12) + 'px)';
-      while (acc <= -PX) { acc += PX; change(STEP); }
-      while (acc >= PX) { acc -= PX; change(-STEP); }
-    });
-    const end = () => { y0 = null; };
-    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
-  })();
   ui.plus.addEventListener('click', () => change(STEP));
   $('hrTile').addEventListener('click', connectHr);
   $('bt').addEventListener('click', async () => {
