@@ -566,25 +566,29 @@ if (typeof document !== 'undefined') (function () {
     dev.removeEventListener('gattserverdisconnected', onDisconnect);
     dev.addEventListener('gattserverdisconnected', onDisconnect);
     const gatt = await dev.gatt.connect();
-    let svc = null;
-    try { svc = await gatt.getPrimaryService(FTMS); } catch (e) {}
-    if (svc) {
-      st.mode = 'ftms';
+    let ok = false, lastErr = null;
+    // 1) FTMS (standard); se qualcosa va storto, 2) FE-C Tacx
+    try {
+      const svc = await gatt.getPrimaryService(FTMS);
       const data = await svc.getCharacteristic(FTMS_DATA);
       st.cp = await svc.getCharacteristic(FTMS_CP);
-      await st.cp.startNotifications();
+      try { await st.cp.startNotifications(); } catch (e) { console.log('cp notify', e); }
       data.addEventListener('characteristicvaluechanged', e => onData(parseFtmsBike(e.target.value)));
       await data.startNotifications();
-      await st.cp.writeValueWithResponse(new Uint8Array([0x00])); // richiesta controllo
-      await st.cp.writeValueWithResponse(new Uint8Array([0x07])); // start
-    } else {
-      st.mode = 'fec';
-      const s = await gatt.getPrimaryService(FEC);
-      const rx = await s.getCharacteristic(FEC_RX);
-      st.tx = await s.getCharacteristic(FEC_TX);
-      rx.addEventListener('characteristicvaluechanged', e => onData(parseFec(e.target.value)));
-      await rx.startNotifications();
+      try { await st.cp.writeValueWithResponse(new Uint8Array([0x00])); await st.cp.writeValueWithResponse(new Uint8Array([0x07])); } catch (e) { console.log('cp ctrl', e); }
+      st.mode = 'ftms'; ok = true;
+    } catch (e) { lastErr = e; console.log('ftms', e); }
+    if (!ok) {
+      try {
+        const s = await gatt.getPrimaryService(FEC);
+        const rx = await s.getCharacteristic(FEC_RX);
+        st.tx = await s.getCharacteristic(FEC_TX);
+        rx.addEventListener('characteristicvaluechanged', e => onData(parseFec(e.target.value)));
+        await rx.startNotifications();
+        st.mode = 'fec'; ok = true;
+      } catch (e) { lastErr = e; console.log('fec', e); }
     }
+    if (!ok) { try { gatt.disconnect(); } catch (e) {} throw lastErr || new Error('nessun servizio'); }
     st.trainer = dev; st.trainerName = dev.name || 'Rullo';
     renderBt(); sendTarget();
     // l'ERG via FE-C va ribadito ogni tanto
@@ -852,7 +856,7 @@ if (typeof document !== 'undefined') (function () {
       ui.play.classList.remove('busy');
       status("Hai preso l'acqua? Acceso il ventilatore? Quando sei pronta premi play!");
       if (e.message === 'nobt') return message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
-      return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
+      return message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + (e.name || '') + ': ' + (e.message || '') + ')');
     }
     ui.play.classList.remove('busy');
     st.target = START_W; // ogni uscita parte da 50 W
@@ -947,7 +951,7 @@ if (typeof document !== 'undefined') (function () {
     try { await connectTrainer(); }
     catch (e) {
       if (e.message === 'nobt') message('Questo browser non può usare il Bluetooth. Apri la pagina con l\'app Bluefy.');
-      else if (e.name !== 'NotFoundError') message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova.');
+      else if (e.name !== 'NotFoundError') message('Non trovo il rullo. Controlla che il Tacx sia alimentato e riprova. (' + (e.name || '') + ': ' + (e.message || '') + ')');
     }
   });
   $('settings').addEventListener('click', settings);
