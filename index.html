@@ -358,7 +358,7 @@ if (typeof document !== 'undefined') (function () {
     let i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === lastCheer && CHEERS.length > 1);
     lastCheer = i; cheer(CHEERS[i]);
   }
-  function nextCheerAt(t) { return t + 240 + Math.floor(Math.random() * 300); } // tra 4 e 9 minuti
+  function nextCheerAt(t) { return t + 480 + Math.floor(Math.random() * 241); } // tra 8 e 12 minuti
   function cheerTick(t) {
     if (t === 300) cheer('Ottimo, continua così! 💪');
     else if (t > 300 && t >= st.nextCheer) { randomCheer(); st.nextCheer = nextCheerAt(t); }
