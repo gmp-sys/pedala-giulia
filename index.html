@@ -593,8 +593,10 @@ if (typeof document !== 'undefined') (function () {
   }
   async function connectTrainer() {
     if (!navigator.bluetooth) throw new Error('nobt');
-    const dev = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [FTMS] }, { services: [FEC] }, { namePrefix: 'Tacx' }],
+    // ?tutti=1 mostra tutti i dispositivi Bluetooth vicini (per capire come si chiama il rullo)
+    const all = new URLSearchParams(location.search).has('tutti');
+    const dev = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices: [FTMS, FEC] } : {
+      filters: [{ services: [FTMS] }, { services: [FEC] }, { namePrefix: 'Tacx' }, { namePrefix: 'TACX' }, { namePrefix: 'Flow' }],
       optionalServices: [FTMS, FEC]
     });
     st.btBusy = true; renderBt();
