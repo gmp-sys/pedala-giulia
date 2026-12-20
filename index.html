@@ -64,6 +64,11 @@
   .bt.busy { animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .4; } }
   .btline { text-align: right; color: var(--mute); font-size: 13px; margin-top: -6px; }
+  .cheer { position: fixed; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 190px); z-index: 4;
+    background: var(--accent); color: #2a1206; border-radius: 22px; padding: 18px 20px; text-align: center;
+    font-size: 26px; font-weight: 800; line-height: 1.2; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    opacity: 0; transform: translateY(-12px) scale(.96); transition: opacity .35s, transform .35s; pointer-events: none; }
+  .cheer.show { opacity: 1; transform: none; }
   .gear { background: none; border: 0; color: var(--mute); font-size: 22px; }
 </style>
 </head>
@@ -109,6 +114,7 @@
 </main>
 
 <div class="msg" id="msg"></div>
+<div class="cheer" id="cheer"></div>
 
 <script>
 'use strict';
@@ -339,6 +345,25 @@ if (typeof document !== 'undefined') (function () {
     }, 1500);
   }
 
+  // --- frasi di incoraggiamento ---
+  const CHEERS = ['ALLEZ ALLEZ GIULIA!', 'VIVA TUTTI I CORRIDORI!', 'SEMBRI DEMI VOLLERING!', 'HAI QUELLA GAMBA LÌ!'];
+  let cheerTimer = null, lastCheer = -1;
+  function cheer(text) {
+    const el = document.getElementById('cheer');
+    el.textContent = text; el.classList.add('show');
+    if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+    clearTimeout(cheerTimer); cheerTimer = setTimeout(() => el.classList.remove('show'), 5000);
+  }
+  function randomCheer() {
+    let i; do { i = Math.floor(Math.random() * CHEERS.length); } while (i === lastCheer && CHEERS.length > 1);
+    lastCheer = i; cheer(CHEERS[i]);
+  }
+  function nextCheerAt(t) { return t + 240 + Math.floor(Math.random() * 300); } // tra 4 e 9 minuti
+  function cheerTick(t) {
+    if (t === 300) cheer('Ottimo, continua così! 💪');
+    else if (t > 300 && t >= st.nextCheer) { randomCheer(); st.nextCheer = nextCheerAt(t); }
+  }
+
   function elapsed() { return st.acc + (st.paused ? 0 : Date.now() - st.runStart); }
   function tick() {
     if (st.paused) return;
@@ -350,6 +375,7 @@ if (typeof document !== 'undefined') (function () {
       speed: fresh ? st.live.speed : 0, hr: st.hrLive || (fresh ? st.live.hr : null), target: st.target };
     if (!st.samples.length || st.samples[st.samples.length - 1].t < t) st.samples.push(s);
     if (t % 15 === 0) saveDraft();
+    cheerTick(t);
   }
   function saveDraft() {
     try { localStorage.setItem('draft', JSON.stringify({ start: st.start, samples: st.samples })); } catch (e) {}
@@ -370,7 +396,9 @@ if (typeof document !== 'undefined') (function () {
     st.on = true; st.paused = false; st.start = st.runStart = Date.now(); st.acc = 0; st.samples = [];
     clearInterval(st.timer); st.timer = setInterval(tick, 1000);
     try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    st.nextCheer = nextCheerAt(300);
     status(''); render(); sendTarget();
+    cheer('Brava Pizzi, sono fiero di te! ❤️');
   }
   async function pause() {
     st.acc = elapsed(); st.paused = true; saveDraft();
