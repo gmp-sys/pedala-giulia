@@ -326,7 +326,7 @@
   body[data-t="2"] .bt:not(.ok) { animation: btinv 1.1s steps(1) infinite; }
   body[data-t="2"] .bt:not(.ok) svg { animation: btinvs 1.1s steps(1) infinite; }
   /* rotella dentro il box del gattino, in alto a destra */
-  body[data-t="2"] .tamapanel .gear { position: absolute; top: 4px; right: 8px; margin: 0; padding: 4px; color: #111 !important; font-size: 18px; line-height: 1; display: block; z-index: 2; }
+  body[data-t="2"] .tamapanel .gear { position: absolute; top: 0; right: 0; width: 48px; height: 40px; margin: 0; padding: 0; font-size: 0; color: transparent !important; background: transparent; display: block; z-index: 2; }
   /* + e − semplici */
   body[data-t="2"] .step .catimg { display: none; }
   body[data-t="2"] .step .face { fill: transparent; stroke: #111; stroke-width: 2.2; }
@@ -863,13 +863,16 @@ if (typeof document !== 'undefined') (function () {
     if (tv.love > 0 && tv.catShown) { const gl = FONT['♥'], hx = headX - 2, hy = y - 9 - ((30 - tv.love) >> 3);
       if (tv.love % 6 < 5) for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(hx + rx, hy + ry, 1, 1); tv.love--; }
     if (tv.snack && tv.snack.x != null) drawSnack(g, tv.snack.x, gy, tv.snack.bite);
-    drawHeartHud(g, W);
+    drawHeartHud(g, W); drawGear(g, W);
     if (tv.rain.length) drawRain(g);
   }
   // cuore del gattino in alto a destra (accanto alla rotella): pieno, metà, vuoto
   const HEART = ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'];
+  // rotella in pixel, allineata a cuore e testo; sopra c'è il pulsante invisibile delle impostazioni
+  const GEAR = ['..#.#..', '.#####.', '##...##', '.#...#.', '##...##', '.#####.', '..#.#..'];
+  function drawGear(g, W) { const x0 = W - 11, y0 = 4; for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (GEAR[y][x] === '#') g.fillRect(x0 + x, y0 + y, 1, 1); }
   function drawHeartHud(g, W) {
-    const x0 = W - 30, y0 = 4, h = st.hunger;
+    const x0 = W - 22, y0 = 4, h = st.hunger; // stessa riga del testo del fumetto (y 4-10)
     for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
       if (HEART[y][x] !== '#') continue;
       const edge = y === 0 || x === 0 || x === 6 || HEART[y - 1][x] !== '#' || HEART[y][x - 1] !== '#' || HEART[y][x + 1] !== '#' || !HEART[y + 1] || HEART[y + 1][x] !== '#';
@@ -972,7 +975,7 @@ if (typeof document !== 'undefined') (function () {
   }
 
   // diario dell'app: eventi importanti dell'uscita, finiscono nella descrizione su Intervals
-  const APP_V = '20-12-2026c';
+  const APP_V = '23-12-2026a';
   function logEv(m) {
     const t = st.on ? fmtTime(Math.floor(elapsed() / 1000)) : '-';
     st.log = (st.log || []).concat([t + ' ' + m]).slice(-250);
@@ -1115,6 +1118,7 @@ if (typeof document !== 'undefined') (function () {
     }
   });
   $('settings').addEventListener('click', settings);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
   document.addEventListener('visibilitychange', async () => {
     if (st.on && document.visibilityState === 'visible') { try { st.wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
   });
@@ -1129,7 +1133,20 @@ if (typeof document !== 'undefined') (function () {
       ]);
     }
   } catch (e) {}
-  render(); renderBt(); status(ui.status.textContent); autoConnect(); checkIntervals();
+  // aggiornamento automatico: all'apertura (e quando si torna sull'app) controlla se online c'è una versione nuova e ricarica
+  async function checkUpdate() {
+    if (st.on) return; // mai durante un'uscita
+    try {
+      const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+      const m = (await res.text()).match(/const APP_V = '([^']+)'/);
+      if (m && m[1] !== APP_V && sessionStorage.getItem('triedV') !== m[1]) {
+        sessionStorage.setItem('triedV', m[1]);
+        const q = new URLSearchParams(location.search); q.set('v', m[1]);
+        location.replace(location.pathname + '?' + q.toString());
+      }
+    } catch (e) { console.log('aggiornamento', e); }
+  }
+  render(); renderBt(); status(ui.status.textContent); autoConnect(); checkIntervals(); checkUpdate();
 })();
 </script>
 </body>
