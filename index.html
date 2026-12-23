@@ -791,7 +791,7 @@ if (typeof document !== 'undefined') (function () {
     tv.ground = (tv.ground || 0) + roadCad / 30; // il terreno scorre come nel gioco del dinosauro
     // scatti di corsa: solo quando Giulia accelera (o raramente a caso), poi torna seduto
     if (tv.frame % 10 === 0) { tv.hist = (tv.hist || []).concat([[cad, fresh ? (st.live.power || 0) : 0]]).slice(-6); }
-    if (!(tv.runT > 0) && mood !== 'sleep' && mood !== 'calm' && Date.now() > (tv.runCool || 0) && tv.hist && tv.hist.length >= 5) {
+    if (st.hunger === 2 && !(tv.runT > 0) && mood !== 'sleep' && mood !== 'calm' && Date.now() > (tv.runCool || 0) && tv.hist && tv.hist.length >= 5) {
       const [c0, p0] = tv.hist[0], pw = fresh ? (st.live.power || 0) : 0;
       const accel = cad - c0 >= 8 || pw - p0 >= 20;
       if (accel || Math.random() < 1 / 6000) { tv.runT = 40 + (Math.random() * 20 | 0); tv.runCool = Date.now() + 120000; }
@@ -801,6 +801,17 @@ if (typeof document !== 'undefined') (function () {
     if (tv.enter) {
       tv.runPh = (tv.runPh || 0) + 0.9; rows = CAT_RUN[Math.floor(tv.runPh) % 4]; tv.x += 2.5; tv.running = true;
       if (tv.x >= 8) { tv.enter = false; tv.happy = 16; tv.love = 24; }
+    } else if (tv.snack && tv.catShown) {
+      // lo snack (un pesciolino) appare a destra: il gattino ci va e lo mangia
+      const sn = tv.snack;
+      if (sn.x == null) { sn.x = W - 50; tv.dir = 1; tamaType('Uno snack! Gnam!'); }
+      const goal = sn.x - 11; // si siede con il pesciolino tra le zampe
+      if (Math.abs(tv.x - goal) > 2) { tv.dir = tv.x < goal ? 1 : -1; tv.runPh = (tv.runPh || 0) + 0.7; rows = CAT_RUN[Math.floor(tv.runPh) % 4]; tv.x += tv.dir * 2; tv.running = true; }
+      else {
+        tv.x = goal; rows = (sn.bite >> 2) % 2 ? CAT.blink : CAT.sit; sn.bite++;
+        if (sn.bite > 40) { tv.snack = null; st.snackDone = true; st.hunger = 2; tv.happy = 24; heartShower(20); localStorage.setItem('lastRide', String(Date.now()));
+          tamaType('Grazie Giulia! Ora sto benissimo ♥'); logEv('snack mangiato, cuore pieno'); }
+      }
     } else if (tv.happy > 0) {
       const ph = tv.happy % 8; y -= [0, 3, 6, 8, 9, 8, 6, 3][ph]; rows = CAT.sit; tv.happy--;
     } else if (tv.hop > 0) {
@@ -809,7 +820,7 @@ if (typeof document !== 'undefined') (function () {
       rows = CAT.blink; // occhi chiusi
       tv.zz = ((tv.zz || 0) + 1) % 30;
     } else if (!(tv.runT > 0)) {
-      rows = (tv.frame % 50) < 2 ? CAT.blink : ((tv.frame / wagEvery | 0) % 2 ? CAT.wag : CAT.sit);
+      rows = st.hunger === 0 ? CAT.blink : (tv.frame % (st.hunger === 1 ? 20 : 50)) < 2 ? CAT.blink : ((tv.frame / (st.hunger === 1 ? 12 : wagEvery) | 0) % 2 ? CAT.wag : CAT.sit);
       if (mood === 'happy' && tv.love <= 0 && Math.random() < .004) tv.love = 24; // cuoricini quando è nella zona giusta
     } else {
       tv.runT--;
@@ -825,10 +836,10 @@ if (typeof document !== 'undefined') (function () {
     if (!tv.enter && rows !== CAT_RUN[0] && rows !== CAT_RUN[1] && rows !== CAT_RUN[2] && rows !== CAT_RUN[3]) tv.running = false;
     y = gy - rows.length + 1 - (tv.happy > 0 ? [0, 3, 6, 8, 9, 8, 6, 3][tv.happy % 8] : 0);
     const flip = tv.running && tv.dir < 0;
-    if (!tv.enter) tv.x = Math.min(Math.max(tv.x, 1), W - rows[0].length - 1);
+    if (!tv.enter && !tv.snack) tv.x = Math.min(Math.max(tv.x, 1), W - rows[0].length - 1);
     const x0 = Math.round(tv.x), headX = tv.running ? (flip ? x0 + 16 : x0 + 41) : x0 + 12;
     // fumetto: il gattino parla
-    const maxC = Math.floor((W - 24) / 6), maxL = Math.max(1, Math.floor(((tv.catShown ? y : H) - 12) / 9));
+    const maxC = Math.floor((W - 40) / 6), maxL = Math.max(1, Math.floor(((tv.catShown ? y : H) - 12) / 9));
     const lines = wrap(tv.text.slice(0, tv.shown), maxC).slice(-maxL);
     if (lines.length) {
       const bw = Math.max(...lines.map(l => l.length)) * 6 + 6, bh = lines.length * 9 + 3, bx = 2, by = 2;
@@ -851,7 +862,27 @@ if (typeof document !== 'undefined') (function () {
     }
     if (tv.love > 0 && tv.catShown) { const gl = FONT['♥'], hx = headX - 2, hy = y - 9 - ((30 - tv.love) >> 3);
       if (tv.love % 6 < 5) for (let ry = 0; ry < 7; ry++) for (let rx = 0; rx < 5; rx++) if (gl[ry] & (16 >> rx)) g.fillRect(hx + rx, hy + ry, 1, 1); tv.love--; }
+    if (tv.snack && tv.snack.x != null) drawSnack(g, tv.snack.x, gy, tv.snack.bite);
+    drawHeartHud(g, W);
     if (tv.rain.length) drawRain(g);
+  }
+  // cuore del gattino in alto a destra (accanto alla rotella): pieno, metà, vuoto
+  const HEART = ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'];
+  function drawHeartHud(g, W) {
+    const x0 = W - 30, y0 = 4, h = st.hunger;
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+      if (HEART[y][x] !== '#') continue;
+      const edge = y === 0 || x === 0 || x === 6 || HEART[y - 1][x] !== '#' || HEART[y][x - 1] !== '#' || HEART[y][x + 1] !== '#' || !HEART[y + 1] || HEART[y + 1][x] !== '#';
+      const fill = h === 2 || (h === 1 && x <= 3);
+      if (edge || fill) g.fillRect(x0 + x, y0 + y, 1, 1);
+    }
+  }
+  // pesciolino snack: si accorcia a ogni morso
+  const FISH = ['....##....#', '..######.##', '.#.#######.', '..######.##', '....##....#'];
+  function drawSnack(g, x0, gy, bite) {
+    const cut = Math.min(11, Math.floor(bite / 4));
+    g.fillStyle = '#fff'; g.fillRect(x0 + cut - 1, gy - 7, 13 - cut, 7); g.fillStyle = '#111';
+    for (let y = 0; y < 5; y++) for (let x = cut; x < 11; x++) if (FISH[y][x] === '#') g.fillRect(x0 + x, gy - 6 + y, 1, 1);
   }
   // pioggia di cuori (quando Giulia ritrova la cadenza)
   function heartShower(n) {
@@ -888,6 +919,11 @@ if (typeof document !== 'undefined') (function () {
     }
   }
   function cheerTick(t) {
+    if (st.hungryRide && !st.snackDone) {
+      if (t === 480) { cheer('Ancora un po\', sento già il profumo!'); return; }
+      if (t >= 900 && !tv.snack && tv.catShown) { tv.snack = { x: null, bite: 0 }; logEv('snack!'); return; }
+      if (t >= 300 && t < 900) return; // niente altre frasi mentre aspetta lo snack
+    }
     cadenceCoach();
     if (t >= (st.nextCat || 0) && t > 60) { if (!st.cheering) tamaMood('love', 2400); st.nextCat = t + 180 + Math.floor(Math.random() * 180); }
     if (t === 300) cheer('Ottimo, continua così! 💪');
@@ -907,6 +943,34 @@ if (typeof document !== 'undefined') (function () {
     if (t % 15 === 0) saveDraft();
     cheerTick(t);
   }
+  // ---- fame del gattino: dipende da quanti giorni fa Giulia ha pedalato ----
+  // cuore pieno = uscita negli ultimi 7 giorni; mezzo = 7-13 giorni senza uscite; vuoto = 14 o più.
+  // L'ultima uscita viene da Intervals (con la chiave di Giulia) oppure, se non risponde, da questo telefono.
+  const DAY = 86400000;
+  function hungerFromDays(d) { return d == null ? 2 : d >= 14 ? 0 : d >= 7 ? 1 : 2; } // 2 pieno, 1 metà, 0 vuoto
+  function daysSinceRide() {
+    const q = new URLSearchParams(location.search).get('fame'); // prova: ?fame=8 finge 8 giorni senza uscite
+    if (q != null) return +q;
+    const last = Math.max(+localStorage.getItem('lastRide') || 0, +localStorage.getItem('lastRideIcu') || 0);
+    return last ? Math.floor((Date.now() - last) / DAY) : null;
+  }
+  st.hunger = hungerFromDays(daysSinceRide());
+  st.hungryRide = false; // diventa vero se si parte con il gattino affamato
+  async function checkIntervals() {
+    const key = localStorage.getItem('icuKey'); if (!key || new URLSearchParams(location.search).has('fame')) return;
+    try {
+      const day = d => new Date(d).toISOString().slice(0, 10);
+      const res = await fetch('https://intervals.icu/api/v1/athlete/0/activities?oldest=' + day(Date.now() - 60 * DAY) + '&newest=' + day(Date.now() + DAY),
+        { headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key) } });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const list = await res.json();
+      const last = list.map(a => Date.parse(a.start_date || a.start_date_local)).filter(x => x).sort((a, b) => b - a)[0];
+      if (last) localStorage.setItem('lastRideIcu', String(last));
+      localStorage.setItem('icuCheck', 'ok ' + new Date().toISOString());
+      if (!st.on) st.hunger = hungerFromDays(daysSinceRide());
+    } catch (e) { localStorage.setItem('icuCheck', 'errore ' + errInfo(e)); console.log('intervals', e); }
+  }
+
   // diario dell'app: eventi importanti dell'uscita, finiscono nella descrizione su Intervals
   const APP_V = '20-12-2026c';
   function logEv(m) {
@@ -947,7 +1011,10 @@ if (typeof document !== 'undefined') (function () {
     st.nextCheer = nextCheerAt(300); st.nextCat = 150;
     status(''); render(); sendTarget();
     logEv('play · app ' + APP_V + ' · ' + (st.trainerName || 'rullo') + ' (' + st.mode + ') · schermo ' + innerWidth + 'x' + innerHeight + ' · fascia ' + (st.hrLive != null ? 'sì' : 'no'));
-    cheer('Brava Pizzi, sono fiero di te! ❤️');
+    st.hungryRide = st.hunger < 2; st.snackDone = false;
+    logEv('cuore gattino ' + ['vuoto', 'metà', 'pieno'][st.hunger] + ' (giorni senza uscite: ' + daysSinceRide() + ', intervals: ' + (localStorage.getItem('icuCheck') || 'mai') + ')');
+    if (st.hungryRide) cheer('Hei, la settimana scorsa mi hai lasciato solo! Fai qualche km, ho bisogno di uno snack');
+    else cheer('Brava Pizzi, sono fiero di te! ❤️');
   }
   async function pause() {
     st.acc = elapsed(); st.paused = true; saveDraft();
@@ -973,6 +1040,8 @@ if (typeof document !== 'undefined') (function () {
     try { st.wake && st.wake.release(); } catch (e) {}
     render(); status('Premi ▶︎ per iniziare');
     if (st.samples.length < 60) { localStorage.removeItem('draft'); status('Uscita troppo corta, non salvata'); return; }
+    localStorage.setItem('lastRide', String(Date.now()));
+    if (!st.hungryRide || st.snackDone) st.hunger = 2;
     await deliver(st.start, st.samples);
   }
 
@@ -1060,7 +1129,7 @@ if (typeof document !== 'undefined') (function () {
       ]);
     }
   } catch (e) {}
-  render(); renderBt(); status(ui.status.textContent); autoConnect();
+  render(); renderBt(); status(ui.status.textContent); autoConnect(); checkIntervals();
 })();
 </script>
 </body>
